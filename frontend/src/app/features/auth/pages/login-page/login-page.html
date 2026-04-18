@@ -2,18 +2,22 @@
   <section class="auth-shell">
     <div class="auth-copy">
       <a class="brand-mark" routerLink="/">NextApply</a>
-      <p class="eyebrow">Sprint 1 auth</p>
-      <h1>Reprends ta session sans friction.</h1>
+      <p class="eyebrow">Espace candidat</p>
+      <h1>Connecte-toi à ton tracker.</h1>
       <p>
-        Connecte-toi pour vérifier le flux JWT, le refresh token et la protection des routes
-        privées.
+        Retrouve tes candidatures, tes statuts et ton historique de suivi dans une interface claire.
       </p>
+      <div class="auth-proof panel">
+        <strong>Session sécurisée</strong>
+        <span>Access token, refresh automatique et routes privées protégées.</span>
+      </div>
     </div>
 
     <form class="panel auth-card" [formGroup]="form" (ngSubmit)="submit()">
       <div>
         <p class="eyebrow">Connexion</p>
         <h2>Bienvenue</h2>
+        <p>Utilise ton email et ton mot de passe pour reprendre ton pipeline.</p>
       </div>
 
       <label class="form-field">

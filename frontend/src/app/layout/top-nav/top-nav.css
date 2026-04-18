@@ -1,0 +1,98 @@
+:host {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+  width: min(var(--layout-width), calc(100% - 2rem));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-2xl);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(16px);
+  margin: 1rem auto 0;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  position: sticky;
+  top: 0.75rem;
+  z-index: 10;
+}
+
+.app-nav {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.app-nav a,
+.session-chip button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.3rem;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.app-nav a {
+  padding: 0 0.85rem;
+}
+
+.app-nav a.active,
+.app-nav a:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.session-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  padding: 0.25rem;
+}
+
+.session-chip span {
+  max-width: 12rem;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+  overflow: hidden;
+  padding-left: 0.55rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-chip button {
+  border: 0;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0 0.7rem;
+}
+
+.session-chip button:hover {
+  color: var(--danger);
+}
+
+@media (max-width: 760px) {
+  :host {
+    grid-template-columns: 1fr;
+    border-radius: var(--radius-xl);
+    position: static;
+  }
+
+  .app-nav {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .session-chip {
+    justify-content: space-between;
+  }
+}

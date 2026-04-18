@@ -1,0 +1,13 @@
+<label>
+  @if (label) {
+    <span>{{ label }}</span>
+  }
+  <select>
+    <ng-content />
+  </select>
+  @if (error) {
+    <small class="error">{{ error }}</small>
+  } @else if (hint) {
+    <small>{{ hint }}</small>
+  }
+</label>

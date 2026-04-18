@@ -2,17 +2,16 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 
-import { AuthService } from '../../../../core/services/auth.service';
 import { CurrentUserService } from '../../../../core/services/current-user.service';
+import { PageHeader } from '../../../../shared/ui/page-header/page-header';
 
 @Component({
   selector: 'app-profile-page',
-  imports: [DatePipe],
+  imports: [DatePipe, PageHeader],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
 export class ProfilePage implements OnInit {
-  private readonly authService = inject(AuthService);
   private readonly currentUserService = inject(CurrentUserService);
 
   readonly user = this.currentUserService.currentUser;
@@ -26,9 +25,5 @@ export class ProfilePage implements OnInit {
       .subscribe({
         error: () => this.errorMessage.set('Impossible de charger le profil courant.'),
       });
-  }
-
-  logout(): void {
-    this.authService.logout();
   }
 }

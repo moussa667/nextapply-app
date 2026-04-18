@@ -3,17 +3,21 @@
     <div class="auth-copy">
       <a class="brand-mark" routerLink="/">NextApply</a>
       <p class="eyebrow">Création de compte</p>
-      <h1>Un profil minimal, mais déjà branché au vrai backend.</h1>
+      <h1>Démarre ton suivi proprement.</h1>
       <p>
-        Inscription, token d’accès, refresh token et redirection profil : juste le noyau utile du
-        Sprint 1.
+        Crée ton espace candidat et commence à organiser tes candidatures dans un tracker simple.
       </p>
+      <div class="auth-proof panel">
+        <strong>Prêt pour le Sprint 2</strong>
+        <span>Ton compte sera directement connecté au pipeline de candidatures.</span>
+      </div>
     </div>
 
     <form class="panel auth-card" [formGroup]="form" (ngSubmit)="submit()">
       <div>
         <p class="eyebrow">Register</p>
         <h2>Créer un compte</h2>
+        <p>Quelques informations suffisent pour initialiser ton profil.</p>
       </div>
 
       <div class="name-grid">

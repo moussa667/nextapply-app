@@ -8,10 +8,14 @@ import {
   getApplicationStatusLabel,
 } from '../../../../core/models/application.models';
 import { ApplicationsService } from '../../../../core/services/applications.service';
+import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
+import { PageHeader } from '../../../../shared/ui/page-header/page-header';
+import { StatCard } from '../../../../shared/ui/stat-card/stat-card';
+import { ApplicationStatusBadge } from '../../components/application-status-badge/application-status-badge';
 
 @Component({
   selector: 'app-applications-list-page',
-  imports: [DatePipe, RouterLink],
+  imports: [ApplicationStatusBadge, DatePipe, EmptyState, PageHeader, RouterLink, StatCard],
   templateUrl: './applications-list-page.html',
   styleUrl: './applications-list-page.css',
 })
@@ -23,6 +27,7 @@ export class ApplicationsListPage implements OnInit {
   readonly loading = signal(true);
   readonly busyId = signal<string | null>(null);
   readonly errorMessage = signal('');
+  readonly successMessage = signal('');
   readonly searchTerm = signal('');
 
   readonly visibleApplications = computed(() => {
@@ -82,13 +87,19 @@ export class ApplicationsListPage implements OnInit {
   toggleArchive(application: ApplicationSummary): void {
     this.busyId.set(application.id);
     this.errorMessage.set('');
+    this.successMessage.set('');
 
     const request$ = application.archived
       ? this.applicationsService.unarchiveApplication(application.id)
       : this.applicationsService.archiveApplication(application.id);
 
     request$.pipe(finalize(() => this.busyId.set(null))).subscribe({
-      next: () => this.loadApplications(false),
+      next: () => {
+        this.successMessage.set(
+          application.archived ? 'Candidature réactivée.' : 'Candidature archivée.',
+        );
+        this.loadApplications(false);
+      },
       error: () => {
         this.errorMessage.set('Impossible de mettre à jour l’archivage de cette candidature.');
       },

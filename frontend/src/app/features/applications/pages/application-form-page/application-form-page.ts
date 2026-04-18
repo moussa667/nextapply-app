@@ -11,10 +11,11 @@ import {
   UpdateApplicationRequest,
 } from '../../../../core/models/application.models';
 import { ApplicationsService } from '../../../../core/services/applications.service';
+import { PageHeader } from '../../../../shared/ui/page-header/page-header';
 
 @Component({
   selector: 'app-application-form-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PageHeader, ReactiveFormsModule, RouterLink],
   templateUrl: './application-form-page.html',
   styleUrl: './application-form-page.css',
 })

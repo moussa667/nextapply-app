@@ -1,0 +1,11 @@
+<label>
+  @if (label) {
+    <span>{{ label }}</span>
+  }
+  <input [type]="type" [placeholder]="placeholder" [value]="value" />
+  @if (error) {
+    <small class="error">{{ error }}</small>
+  } @else if (hint) {
+    <small>{{ hint }}</small>
+  }
+</label>

@@ -1,15 +1,10 @@
 <main class="app-page profile-page">
   <section class="profile-shell">
-    <section class="hero-card panel">
-      <div>
-        <p class="eyebrow">Profil minimal</p>
-        <h1>Session active.</h1>
-        <p>
-          Cette page est protégée par le guard Angular et hydratée via
-          <code>GET /api/v1/users/me</code>.
-        </p>
-      </div>
-    </section>
+    <app-page-header
+      eyebrow="Compte"
+      title="Profil utilisateur"
+      description="Informations de session et identité du compte connecté."
+    />
 
     @if (loading()) {
       <section class="panel state-card">
@@ -33,9 +28,13 @@
         </article>
 
         <article class="panel details-card">
+          <header>
+            <p class="eyebrow">Informations</p>
+            <h3>Détails du compte</h3>
+          </header>
           <dl>
             <div>
-              <dt>ID</dt>
+              <dt>ID utilisateur</dt>
               <dd>{{ currentUser.id }}</dd>
             </div>
             <div>

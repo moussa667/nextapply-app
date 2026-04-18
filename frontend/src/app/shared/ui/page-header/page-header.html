@@ -1,0 +1,13 @@
+<div class="page-header-copy">
+  @if (eyebrow) {
+    <p class="ui-eyebrow">{{ eyebrow }}</p>
+  }
+  <h1>{{ title }}</h1>
+  @if (description) {
+    <p>{{ description }}</p>
+  }
+</div>
+
+<div class="page-header-actions">
+  <ng-content />
+</div>

@@ -1,0 +1,31 @@
+:host {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-2xl);
+  background: var(--bg-muted);
+  padding: var(--space-card);
+}
+
+.empty-state-icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 1rem;
+  background:
+    linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(14, 165, 233, 0.1)),
+    var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+h3 {
+  margin: 0.25rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+}

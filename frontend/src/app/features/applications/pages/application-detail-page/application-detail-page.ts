@@ -12,10 +12,12 @@ import {
   getApplicationStatusLabel,
 } from '../../../../core/models/application.models';
 import { ApplicationsService } from '../../../../core/services/applications.service';
+import { Badge } from '../../../../shared/ui/badge/badge';
+import { ApplicationStatusBadge } from '../../components/application-status-badge/application-status-badge';
 
 @Component({
   selector: 'app-application-detail-page',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [ApplicationStatusBadge, Badge, DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './application-detail-page.html',
   styleUrl: './application-detail-page.css',
 })
@@ -31,13 +33,14 @@ export class ApplicationDetailPage implements OnInit {
   readonly savingStatus = signal(false);
   readonly archiving = signal(false);
   readonly errorMessage = signal('');
+  readonly successMessage = signal('');
 
   readonly statusForm = new FormGroup({
     newStatus: new FormControl<ApplicationStatus>('APPLIED', {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(600)] }),
+    note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
   });
 
   protected readonly statusOptions = APPLICATION_STATUS_OPTIONS;
@@ -67,6 +70,7 @@ export class ApplicationDetailPage implements OnInit {
     const raw = this.statusForm.getRawValue();
     this.savingStatus.set(true);
     this.errorMessage.set('');
+    this.successMessage.set('');
 
     this.applicationsService
       .changeStatus(this.applicationId, {
@@ -77,6 +81,7 @@ export class ApplicationDetailPage implements OnInit {
       .subscribe({
         next: () => {
           this.statusForm.controls.note.reset('');
+          this.successMessage.set('Statut mis à jour et historique synchronisé.');
           this.loadApplication(false);
           this.loadHistory();
         },
@@ -93,13 +98,17 @@ export class ApplicationDetailPage implements OnInit {
 
     this.archiving.set(true);
     this.errorMessage.set('');
+    this.successMessage.set('');
 
     const request$ = current.archived
       ? this.applicationsService.unarchiveApplication(current.id)
       : this.applicationsService.archiveApplication(current.id);
 
     request$.pipe(finalize(() => this.archiving.set(false))).subscribe({
-      next: () => this.loadApplication(false),
+      next: () => {
+        this.successMessage.set(current.archived ? 'Candidature réactivée.' : 'Candidature archivée.');
+        this.loadApplication(false);
+      },
       error: () => this.errorMessage.set('Impossible de mettre à jour l’archive.'),
     });
   }

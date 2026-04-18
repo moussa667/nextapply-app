@@ -1,43 +1,32 @@
 <main class="app-page applications-page">
   <section class="applications-shell">
-    <section class="tracker-hero panel">
-      <div class="hero-copy">
-        <p class="eyebrow">Sprint 2 tracker</p>
-        <h1>Candidatures sous contrôle.</h1>
-        <p>
-          Un portefeuille lisible pour suivre les entreprises, les statuts, les canaux et les
-          dossiers à archiver sans perdre le fil.
-        </p>
-      </div>
-
-      <div class="hero-actions">
-        <a class="primary-button" routerLink="/applications/new">Nouvelle candidature</a>
-        <button class="quiet-button" type="button" (click)="loadApplications()">Rafraîchir</button>
-      </div>
-    </section>
+    <app-page-header
+      eyebrow="Pipeline"
+      title="Candidatures"
+      description="Suivi opérationnel de tes opportunités, statuts, dates et actions rapides."
+    >
+      <a class="primary-button" routerLink="/applications/new">Nouvelle candidature</a>
+      <button class="quiet-button" type="button" (click)="loadApplications()">Rafraîchir</button>
+    </app-page-header>
 
     <section class="metrics-grid">
-      <article class="metric-card panel">
-        <span>Vue courante</span>
-        <strong>{{ applications().length }}</strong>
-        <p>{{ archivedView() ? 'candidatures archivées' : 'candidatures actives' }}</p>
-      </article>
-      <article class="metric-card panel">
-        <span>En process</span>
-        <strong>{{ interviewCount() }}</strong>
-        <p>entretiens ou tests techniques</p>
-      </article>
-      <article class="metric-card panel">
-        <span>Filtre</span>
-        <strong>{{ archivedView() ? archivedCount() : activeCount() }}</strong>
-        <p>{{ archivedView() ? 'archives affichées' : 'dossiers ouverts' }}</p>
-      </article>
+      <app-stat-card
+        label="Vue courante"
+        [value]="applications().length"
+        [helper]="archivedView() ? 'candidatures archivées' : 'candidatures actives'"
+      />
+      <app-stat-card label="En process" [value]="interviewCount()" helper="entretiens ou tests" />
+      <app-stat-card
+        label="Filtre"
+        [value]="archivedView() ? archivedCount() : activeCount()"
+        [helper]="archivedView() ? 'archives affichées' : 'dossiers ouverts'"
+      />
     </section>
 
     <section class="panel workspace-card">
       <div class="toolbar">
         <div>
-          <p class="eyebrow">Pipeline</p>
+          <p class="eyebrow">Liste</p>
           <h2>{{ archivedView() ? 'Archives' : 'Candidatures actives' }}</h2>
         </div>
 
@@ -71,6 +60,10 @@
         </div>
       </div>
 
+      @if (successMessage()) {
+        <p class="form-success">{{ successMessage() }}</p>
+      }
+
       @if (errorMessage()) {
         <p class="form-error">{{ errorMessage() }}</p>
       }
@@ -80,20 +73,19 @@
           <p>Chargement des candidatures...</p>
         </div>
       } @else if (visibleApplications().length === 0) {
-        <div class="empty-state">
-          <p class="eyebrow">Aucun résultat</p>
-          <h3>{{ archivedView() ? 'Aucune candidature archivée.' : 'Ton tracker est prêt.' }}</h3>
-          <p>
-            {{
-              archivedView()
-                ? 'Repasse en vue active ou réactive une candidature depuis son détail.'
-                : 'Crée ta première candidature pour commencer à suivre ton pipeline.'
-            }}
-          </p>
+        <app-empty-state
+          [eyebrow]="archivedView() ? 'Archives' : 'Aucun résultat'"
+          [title]="archivedView() ? 'Aucune candidature archivée.' : 'Ton tracker est prêt.'"
+          [description]="
+            archivedView()
+              ? 'Repasse en vue active ou archive une candidature pour la retrouver ici.'
+              : 'Crée ta première candidature pour commencer à suivre ton pipeline.'
+          "
+        >
           @if (!archivedView()) {
             <a class="primary-button" routerLink="/applications/new">Créer une candidature</a>
           }
-        </div>
+        </app-empty-state>
       } @else {
         <div class="applications-table" role="table" aria-label="Liste des candidatures">
           <div class="table-row table-head" role="row">
@@ -115,9 +107,7 @@
               </div>
 
               <div>
-                <span class="status-badge" [attr.data-status]="application.currentStatus">
-                  {{ statusLabel(application.currentStatus) }}
-                </span>
+                <app-application-status-badge [status]="application.currentStatus" />
               </div>
 
               <div class="muted-cell">
@@ -133,7 +123,7 @@
                   Détail
                 </a>
                 <button
-                  class="quiet-button compact"
+                  class="ghost-button compact"
                   type="button"
                   [disabled]="busyId() === application.id"
                   (click)="toggleArchive(application)"

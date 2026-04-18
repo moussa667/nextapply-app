@@ -6,16 +6,11 @@
       <span>{{ isEditMode() ? 'Modifier' : 'Créer' }}</span>
     </nav>
 
-    <section class="form-hero panel">
-      <div>
-        <p class="eyebrow">{{ isEditMode() ? 'Edition candidature' : 'Nouvelle candidature' }}</p>
-        <h1>{{ isEditMode() ? 'Ajuste le dossier.' : 'Ajoute une opportunité.' }}</h1>
-        <p>
-          Capture les informations utiles maintenant. Les contacts, relances intelligentes et
-          dashboard avancé viendront plus tard.
-        </p>
-      </div>
-    </section>
+    <app-page-header
+      [eyebrow]="isEditMode() ? 'Edition candidature' : 'Nouvelle candidature'"
+      [title]="isEditMode() ? 'Modifier le dossier' : 'Créer une candidature'"
+      description="Renseigne les informations essentielles sans complexifier le suivi."
+    />
 
     <form class="panel application-form" [formGroup]="form" (ngSubmit)="submit()">
       @if (loading()) {

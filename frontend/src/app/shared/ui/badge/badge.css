@@ -1,0 +1,42 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 1.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  gap: 0.375rem;
+  line-height: 1;
+  padding: 0 0.625rem;
+}
+
+:host(.ui-badge--neutral) {
+  background: var(--neutral-soft);
+  color: var(--text-secondary);
+}
+
+:host(.ui-badge--info) {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+:host(.ui-badge--success) {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+:host(.ui-badge--warning) {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+:host(.ui-badge--danger) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+:host(.ui-badge--primary) {
+  background: var(--primary-soft);
+  color: var(--primary);
+}

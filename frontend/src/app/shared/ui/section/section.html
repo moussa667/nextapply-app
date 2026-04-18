@@ -1,0 +1,14 @@
+@if (eyebrow || title || description) {
+  <header>
+    @if (eyebrow) {
+      <p class="ui-eyebrow">{{ eyebrow }}</p>
+    }
+    @if (title) {
+      <h2>{{ title }}</h2>
+    }
+    @if (description) {
+      <p>{{ description }}</p>
+    }
+  </header>
+}
+<ng-content />

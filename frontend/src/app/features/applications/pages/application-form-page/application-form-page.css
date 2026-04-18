@@ -1,79 +1,43 @@
-.form-page {
-  display: grid;
-}
-
 .form-shell {
   display: grid;
-  width: min(1100px, 100%);
-  margin: 0 auto;
-  gap: 18px;
+  gap: 1rem;
 }
 
 .breadcrumb {
   display: flex;
-  gap: 10px;
-  color: var(--muted);
-  font-weight: 800;
+  gap: 0.5rem;
+  color: var(--text-tertiary);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .breadcrumb a {
-  color: var(--accent-dark);
+  color: var(--primary);
   text-decoration: none;
-}
-
-.form-hero {
-  overflow: hidden;
-  padding: clamp(28px, 5vw, 54px);
-  position: relative;
-}
-
-.form-hero::after {
-  position: absolute;
-  inset: auto -110px -180px auto;
-  width: 340px;
-  height: 340px;
-  border-radius: 999px;
-  background: rgba(217, 95, 43, 0.16);
-  content: '';
-}
-
-.form-hero h1 {
-  max-width: 760px;
-  margin: 8px 0 12px;
-  color: var(--forest);
-  font-size: clamp(3rem, 8vw, 6.4rem);
-  line-height: 0.88;
-  letter-spacing: -0.08em;
-}
-
-.form-hero p:not(.eyebrow) {
-  max-width: 620px;
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.7;
 }
 
 .application-form {
   display: grid;
-  gap: 28px;
-  padding: clamp(22px, 4vw, 34px);
+  gap: 1.5rem;
+  padding: var(--space-card);
 }
 
 .form-section {
   display: grid;
-  gap: 18px;
+  gap: 1rem;
 }
 
 .section-heading h2 {
-  margin: 6px 0 0;
-  color: var(--forest);
-  font-size: clamp(1.9rem, 4vw, 3.2rem);
-  letter-spacing: -0.06em;
+  margin: 0.25rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
 }
 
 .form-grid {
   display: grid;
-  gap: 16px;
+  gap: 1rem;
 }
 
 .two-columns {
@@ -86,40 +50,42 @@
 
 .checkbox-card {
   display: flex;
-  gap: 14px;
+  gap: 0.85rem;
   align-items: flex-start;
-  border: 1px solid rgba(32, 60, 46, 0.14);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
   cursor: pointer;
-  padding: 16px;
+  padding: 1rem;
 }
 
 .checkbox-card input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--forest);
-  margin-top: 3px;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--primary);
+  margin-top: 0.2rem;
 }
 
 .checkbox-card span {
   display: grid;
-  gap: 4px;
+  gap: 0.2rem;
 }
 
 .checkbox-card strong {
-  color: var(--forest);
+  color: var(--text-primary);
 }
 
 .checkbox-card small,
 .loading-copy {
-  color: var(--muted);
+  color: var(--text-secondary);
 }
 
 .form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 0.75rem;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1rem;
 }
 
 @media (max-width: 780px) {

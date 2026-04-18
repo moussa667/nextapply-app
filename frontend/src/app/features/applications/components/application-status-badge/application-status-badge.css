@@ -1,0 +1,42 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 1.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0 0.625rem;
+}
+
+:host([data-status='DRAFT']) {
+  background: var(--neutral-soft);
+  color: var(--text-secondary);
+}
+
+:host([data-status='APPLIED']) {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+:host([data-status='INTERVIEW']),
+:host([data-status='TECHNICAL_TEST']) {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+:host([data-status='REJECTED']) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+:host([data-status='HIRED']) {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+:host([data-status='NO_RESPONSE']) {
+  background: var(--warning-soft);
+  color: var(--warning);
+}

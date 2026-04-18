@@ -1,19 +1,5 @@
 @if (isAuthenticated()) {
-  <header class="app-shell-topbar">
-    <a class="brand-mark" routerLink="/applications">NextApply</a>
-
-    <nav class="app-nav" aria-label="Navigation principale">
-      <a routerLink="/applications" routerLinkActive="active">Applications</a>
-      <a routerLink="/profile" routerLinkActive="active">Profile</a>
-    </nav>
-
-    <div class="session-chip">
-      @if (currentUser(); as user) {
-        <span>{{ user.firstName }} {{ user.lastName }}</span>
-      }
-      <button type="button" (click)="logout()">Logout</button>
-    </div>
-  </header>
+  <app-top-nav [user]="currentUser()" (logoutRequested)="logout()" />
 }
 
 <router-outlet />
