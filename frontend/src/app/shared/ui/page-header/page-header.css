@@ -2,7 +2,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: var(--space-section);
 }
 
 .page-header-copy {
@@ -13,7 +13,7 @@
 h1 {
   margin: 0;
   color: var(--text-primary);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.9rem, 3.8vw, 2.75rem);
   font-weight: 800;
   letter-spacing: -0.045em;
   line-height: 1.02;
@@ -23,7 +23,7 @@ p:not(.ui-eyebrow) {
   max-width: 42rem;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 0.98rem;
   line-height: 1.6;
 }
 

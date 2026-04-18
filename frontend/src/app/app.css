@@ -2,3 +2,20 @@
   display: block;
   min-height: 100dvh;
 }
+
+.app-shell-header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-shell);
+  border-bottom: 1px solid rgba(223, 231, 240, 0.82);
+  background: var(--bg-app);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+  padding: var(--shell-offset) var(--space-page-x);
+}
+
+@media (max-width: 760px) {
+  .app-shell-header {
+    position: sticky;
+    padding: 0.65rem var(--space-page-x);
+  }
+}

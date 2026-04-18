@@ -1,6 +1,6 @@
 label {
   display: grid;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 
 span {
@@ -16,7 +16,8 @@ select {
   background: var(--bg-surface);
   color: var(--text-primary);
   outline: 0;
-  padding: 0.78rem 0.9rem;
+  min-height: var(--control-height);
+  padding: 0.72rem 0.9rem;
 }
 
 select:focus {

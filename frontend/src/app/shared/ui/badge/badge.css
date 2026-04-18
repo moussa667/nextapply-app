@@ -13,7 +13,7 @@
 
 :host(.ui-badge--neutral) {
   background: var(--neutral-soft);
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 }
 
 :host(.ui-badge--info) {

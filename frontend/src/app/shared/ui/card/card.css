@@ -7,7 +7,7 @@
 }
 
 :host(.ui-card--muted) {
-  background: var(--bg-muted);
+  background: var(--bg-subtle);
 }
 
 :host(.ui-card--interactive) {

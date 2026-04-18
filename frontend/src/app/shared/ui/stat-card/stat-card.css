@@ -4,7 +4,7 @@
   border-radius: var(--radius-xl);
   background: var(--bg-surface);
   box-shadow: var(--shadow-card);
-  padding: 1.15rem;
+  padding: 1rem;
 }
 
 span {
@@ -17,7 +17,7 @@ strong {
   display: block;
   margin-top: 0.45rem;
   color: var(--text-primary);
-  font-size: 2rem;
+  font-size: 1.8rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;

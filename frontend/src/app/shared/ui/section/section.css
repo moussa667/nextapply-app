@@ -1,6 +1,6 @@
 :host {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-stack);
 }
 
 header {

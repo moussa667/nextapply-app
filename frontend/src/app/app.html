@@ -1,5 +1,7 @@
 @if (isAuthenticated()) {
-  <app-top-nav [user]="currentUser()" (logoutRequested)="logout()" />
+  <header class="app-shell-header">
+    <app-top-nav [user]="currentUser()" (logoutRequested)="logout()" />
+  </header>
 }
 
 <router-outlet />
