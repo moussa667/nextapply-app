@@ -39,7 +39,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 
@@ -53,7 +55,8 @@ a {
 }
 
 .auth-shell,
-.profile-shell {
+.profile-shell,
+.applications-shell {
   width: min(1120px, 100%);
   margin: 0 auto;
 }
@@ -104,7 +107,9 @@ a {
   font-weight: 800;
 }
 
-.form-field input {
+.form-field input,
+.form-field select,
+.form-field textarea {
   width: 100%;
   border: 1px solid rgba(32, 60, 46, 0.18);
   border-radius: 16px;
@@ -112,13 +117,16 @@ a {
   color: var(--ink);
   outline: 0;
   padding: 14px 16px;
+  resize: vertical;
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease,
     transform 180ms ease;
 }
 
-.form-field input:focus {
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
   border-color: rgba(217, 95, 43, 0.68);
   box-shadow: 0 0 0 4px rgba(217, 95, 43, 0.12);
   transform: translateY(-1px);
@@ -138,7 +146,8 @@ a {
 }
 
 .primary-button,
-.quiet-button {
+.quiet-button,
+.danger-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -168,15 +177,71 @@ a {
   padding: 0 18px;
 }
 
+.danger-button {
+  background: #a52519;
+  color: #fff8ed;
+  padding: 0 18px;
+}
+
 .primary-button:hover,
-.quiet-button:hover {
+.quiet-button:hover,
+.danger-button:hover {
   transform: translateY(-2px);
 }
 
-.primary-button:disabled {
+.primary-button:disabled,
+.quiet-button:disabled,
+.danger-button:disabled {
   cursor: not-allowed;
   opacity: 0.64;
   transform: none;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 0 12px;
+  text-transform: uppercase;
+}
+
+.status-badge[data-status='DRAFT'] {
+  background: rgba(98, 103, 91, 0.13);
+  color: #555b4e;
+}
+
+.status-badge[data-status='APPLIED'] {
+  background: rgba(35, 97, 146, 0.13);
+  color: #1d5f91;
+}
+
+.status-badge[data-status='INTERVIEW'] {
+  background: rgba(217, 95, 43, 0.16);
+  color: var(--accent-dark);
+}
+
+.status-badge[data-status='TECHNICAL_TEST'] {
+  background: rgba(126, 77, 30, 0.14);
+  color: #7e4d1e;
+}
+
+.status-badge[data-status='REJECTED'] {
+  background: rgba(165, 37, 25, 0.12);
+  color: #a52519;
+}
+
+.status-badge[data-status='HIRED'] {
+  background: rgba(32, 104, 70, 0.14);
+  color: #206846;
+}
+
+.status-badge[data-status='NO_RESPONSE'] {
+  background: rgba(18, 19, 15, 0.1);
+  color: var(--forest);
 }
 
 @media (max-width: 760px) {

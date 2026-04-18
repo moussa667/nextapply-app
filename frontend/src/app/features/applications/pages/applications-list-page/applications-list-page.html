@@ -1,0 +1,150 @@
+<main class="app-page applications-page">
+  <section class="applications-shell">
+    <section class="tracker-hero panel">
+      <div class="hero-copy">
+        <p class="eyebrow">Sprint 2 tracker</p>
+        <h1>Candidatures sous contrôle.</h1>
+        <p>
+          Un portefeuille lisible pour suivre les entreprises, les statuts, les canaux et les
+          dossiers à archiver sans perdre le fil.
+        </p>
+      </div>
+
+      <div class="hero-actions">
+        <a class="primary-button" routerLink="/applications/new">Nouvelle candidature</a>
+        <button class="quiet-button" type="button" (click)="loadApplications()">Rafraîchir</button>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <article class="metric-card panel">
+        <span>Vue courante</span>
+        <strong>{{ applications().length }}</strong>
+        <p>{{ archivedView() ? 'candidatures archivées' : 'candidatures actives' }}</p>
+      </article>
+      <article class="metric-card panel">
+        <span>En process</span>
+        <strong>{{ interviewCount() }}</strong>
+        <p>entretiens ou tests techniques</p>
+      </article>
+      <article class="metric-card panel">
+        <span>Filtre</span>
+        <strong>{{ archivedView() ? archivedCount() : activeCount() }}</strong>
+        <p>{{ archivedView() ? 'archives affichées' : 'dossiers ouverts' }}</p>
+      </article>
+    </section>
+
+    <section class="panel workspace-card">
+      <div class="toolbar">
+        <div>
+          <p class="eyebrow">Pipeline</p>
+          <h2>{{ archivedView() ? 'Archives' : 'Candidatures actives' }}</h2>
+        </div>
+
+        <div class="toolbar-controls">
+          <label class="search-field">
+            <span>Rechercher</span>
+            <input
+              type="search"
+              placeholder="Entreprise, poste, canal..."
+              [value]="searchTerm()"
+              (input)="updateSearch($event)"
+            />
+          </label>
+
+          <div class="segmented-control" aria-label="Filtre archivage">
+            <button
+              type="button"
+              [class.active]="!archivedView()"
+              (click)="setArchivedView(false)"
+            >
+              Actives
+            </button>
+            <button
+              type="button"
+              [class.active]="archivedView()"
+              (click)="setArchivedView(true)"
+            >
+              Archivées
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <p class="form-error">{{ errorMessage() }}</p>
+      }
+
+      @if (loading()) {
+        <div class="state-card">
+          <p>Chargement des candidatures...</p>
+        </div>
+      } @else if (visibleApplications().length === 0) {
+        <div class="empty-state">
+          <p class="eyebrow">Aucun résultat</p>
+          <h3>{{ archivedView() ? 'Aucune candidature archivée.' : 'Ton tracker est prêt.' }}</h3>
+          <p>
+            {{
+              archivedView()
+                ? 'Repasse en vue active ou réactive une candidature depuis son détail.'
+                : 'Crée ta première candidature pour commencer à suivre ton pipeline.'
+            }}
+          </p>
+          @if (!archivedView()) {
+            <a class="primary-button" routerLink="/applications/new">Créer une candidature</a>
+          }
+        </div>
+      } @else {
+        <div class="applications-table" role="table" aria-label="Liste des candidatures">
+          <div class="table-row table-head" role="row">
+            <span>Entreprise</span>
+            <span>Statut</span>
+            <span>Date</span>
+            <span>Canal</span>
+            <span>Actions</span>
+          </div>
+
+          @for (application of visibleApplications(); track application.id) {
+            <article class="table-row application-row" role="row">
+              <div class="company-cell">
+                <strong>{{ application.companyName }}</strong>
+                <span>{{ application.jobTitle }}</span>
+                @if (application.location) {
+                  <small>{{ application.location }}</small>
+                }
+              </div>
+
+              <div>
+                <span class="status-badge" [attr.data-status]="application.currentStatus">
+                  {{ statusLabel(application.currentStatus) }}
+                </span>
+              </div>
+
+              <div class="muted-cell">
+                {{ application.applicationDate | date: 'mediumDate' }}
+              </div>
+
+              <div class="muted-cell">
+                {{ application.channel || 'Non renseigné' }}
+              </div>
+
+              <div class="row-actions">
+                <a class="quiet-button compact" [routerLink]="['/applications', application.id]">
+                  Détail
+                </a>
+                <button
+                  class="quiet-button compact"
+                  type="button"
+                  [disabled]="busyId() === application.id"
+                  (click)="toggleArchive(application)"
+                >
+                  {{ application.archived ? 'Réactiver' : 'Archiver' }}
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  </section>
+</main>

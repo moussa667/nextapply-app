@@ -1,0 +1,135 @@
+.form-page {
+  display: grid;
+}
+
+.form-shell {
+  display: grid;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  gap: 18px;
+}
+
+.breadcrumb {
+  display: flex;
+  gap: 10px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.breadcrumb a {
+  color: var(--accent-dark);
+  text-decoration: none;
+}
+
+.form-hero {
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 54px);
+  position: relative;
+}
+
+.form-hero::after {
+  position: absolute;
+  inset: auto -110px -180px auto;
+  width: 340px;
+  height: 340px;
+  border-radius: 999px;
+  background: rgba(217, 95, 43, 0.16);
+  content: '';
+}
+
+.form-hero h1 {
+  max-width: 760px;
+  margin: 8px 0 12px;
+  color: var(--forest);
+  font-size: clamp(3rem, 8vw, 6.4rem);
+  line-height: 0.88;
+  letter-spacing: -0.08em;
+}
+
+.form-hero p:not(.eyebrow) {
+  max-width: 620px;
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.application-form {
+  display: grid;
+  gap: 28px;
+  padding: clamp(22px, 4vw, 34px);
+}
+
+.form-section {
+  display: grid;
+  gap: 18px;
+}
+
+.section-heading h2 {
+  margin: 6px 0 0;
+  color: var(--forest);
+  font-size: clamp(1.9rem, 4vw, 3.2rem);
+  letter-spacing: -0.06em;
+}
+
+.form-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.two-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.three-columns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.checkbox-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  border: 1px solid rgba(32, 60, 46, 0.14);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  padding: 16px;
+}
+
+.checkbox-card input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--forest);
+  margin-top: 3px;
+}
+
+.checkbox-card span {
+  display: grid;
+  gap: 4px;
+}
+
+.checkbox-card strong {
+  color: var(--forest);
+}
+
+.checkbox-card small,
+.loading-copy {
+  color: var(--muted);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 780px) {
+  .two-columns,
+  .three-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+}

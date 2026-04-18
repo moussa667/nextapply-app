@@ -23,12 +23,48 @@ export const routes: Routes = [
     title: 'Profile - NextApply',
   },
   {
+    path: 'applications',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/applications/pages/applications-list-page/applications-list-page').then(
+        (m) => m.ApplicationsListPage,
+      ),
+    title: 'Applications - NextApply',
+  },
+  {
+    path: 'applications/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/applications/pages/application-form-page/application-form-page').then(
+        (m) => m.ApplicationFormPage,
+      ),
+    title: 'New application - NextApply',
+  },
+  {
+    path: 'applications/:id/edit',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/applications/pages/application-form-page/application-form-page').then(
+        (m) => m.ApplicationFormPage,
+      ),
+    title: 'Edit application - NextApply',
+  },
+  {
+    path: 'applications/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/applications/pages/application-detail-page/application-detail-page').then(
+        (m) => m.ApplicationDetailPage,
+      ),
+    title: 'Application detail - NextApply',
+  },
+  {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'profile',
+    redirectTo: 'applications',
   },
   {
     path: '**',
-    redirectTo: 'profile',
+    redirectTo: 'applications',
   },
 ];

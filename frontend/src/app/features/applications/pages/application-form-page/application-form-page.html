@@ -1,0 +1,150 @@
+<main class="app-page form-page">
+  <section class="form-shell">
+    <nav class="breadcrumb">
+      <a routerLink="/applications">Candidatures</a>
+      <span>/</span>
+      <span>{{ isEditMode() ? 'Modifier' : 'Créer' }}</span>
+    </nav>
+
+    <section class="form-hero panel">
+      <div>
+        <p class="eyebrow">{{ isEditMode() ? 'Edition candidature' : 'Nouvelle candidature' }}</p>
+        <h1>{{ isEditMode() ? 'Ajuste le dossier.' : 'Ajoute une opportunité.' }}</h1>
+        <p>
+          Capture les informations utiles maintenant. Les contacts, relances intelligentes et
+          dashboard avancé viendront plus tard.
+        </p>
+      </div>
+    </section>
+
+    <form class="panel application-form" [formGroup]="form" (ngSubmit)="submit()">
+      @if (loading()) {
+        <p class="loading-copy">Chargement de la candidature...</p>
+      }
+
+      <section class="form-section">
+        <div class="section-heading">
+          <p class="eyebrow">Essentiel</p>
+          <h2>Entreprise et poste</h2>
+        </div>
+
+        <div class="form-grid two-columns">
+          <label class="form-field">
+            <span>Entreprise</span>
+            <input type="text" formControlName="companyName" placeholder="Linear, Alan, Qonto..." />
+            @if (form.controls.companyName.touched && form.controls.companyName.invalid) {
+              <small class="field-error">Le nom de l’entreprise est requis.</small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Poste</span>
+            <input type="text" formControlName="jobTitle" placeholder="Frontend Engineer" />
+            @if (form.controls.jobTitle.touched && form.controls.jobTitle.invalid) {
+              <small class="field-error">Le titre du poste est requis.</small>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-heading">
+          <p class="eyebrow">Contexte</p>
+          <h2>Source et calendrier</h2>
+        </div>
+
+        <div class="form-grid three-columns">
+          <label class="form-field">
+            <span>Date candidature</span>
+            <input type="date" formControlName="applicationDate" />
+          </label>
+
+          <label class="form-field">
+            <span>Date effective</span>
+            <input type="date" formControlName="effectiveApplicationDate" />
+          </label>
+
+          <label class="form-field">
+            <span>Canal</span>
+            <select formControlName="channel">
+              <option value="">Non renseigné</option>
+              @for (channel of channelOptions; track channel) {
+                <option [value]="channel">{{ channel }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <div class="form-grid two-columns">
+          <label class="form-field">
+            <span>Localisation</span>
+            <input type="text" formControlName="location" placeholder="Paris, Remote, Casablanca..." />
+          </label>
+
+          <label class="form-field">
+            <span>Type entreprise</span>
+            <select formControlName="companyType">
+              <option value="">Non renseigné</option>
+              @for (type of companyTypeOptions; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-heading">
+          <p class="eyebrow">Suivi</p>
+          <h2>Statut et notes</h2>
+        </div>
+
+        <div class="form-grid two-columns">
+          @if (!isEditMode()) {
+            <label class="form-field">
+              <span>Statut initial</span>
+              <select formControlName="currentStatus">
+                @for (status of statusOptions; track status.value) {
+                  <option [value]="status.value">{{ status.label }} - {{ status.description }}</option>
+                }
+              </select>
+            </label>
+          }
+
+          <label class="form-field">
+            <span>Lien de l’offre</span>
+            <input type="url" formControlName="jobUrl" placeholder="https://..." />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Notes</span>
+          <textarea
+            formControlName="notes"
+            rows="7"
+            placeholder="Infos utiles, salaire, stack, questions, impressions..."
+          ></textarea>
+        </label>
+
+        <label class="checkbox-card">
+          <input type="checkbox" formControlName="doNotFollowUp" />
+          <span>
+            <strong>Ne pas relancer</strong>
+            <small>Utile pour les candidatures fermées ou les opportunités à laisser dormir.</small>
+          </span>
+        </label>
+      </section>
+
+      @if (errorMessage()) {
+        <p class="form-error">{{ errorMessage() }}</p>
+      }
+
+      <footer class="form-actions">
+        <a class="quiet-button" routerLink="/applications">Annuler</a>
+        <button class="primary-button" type="submit" [disabled]="saving() || loading()">
+          {{ saving() ? 'Enregistrement...' : isEditMode() ? 'Enregistrer' : 'Créer la candidature' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</main>

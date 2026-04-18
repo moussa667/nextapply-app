@@ -7,13 +7,6 @@
   gap: 22px;
 }
 
-.profile-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
 .hero-card {
   position: relative;
   overflow: hidden;
@@ -140,8 +133,4 @@
     grid-template-columns: 1fr;
   }
 
-  .profile-topbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }

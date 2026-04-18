@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../../../core/services/auth.service';
@@ -8,7 +7,7 @@ import { CurrentUserService } from '../../../../core/services/current-user.servi
 
 @Component({
   selector: 'app-profile-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
