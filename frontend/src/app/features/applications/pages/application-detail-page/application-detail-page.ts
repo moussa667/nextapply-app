@@ -70,7 +70,7 @@ export class ApplicationDetailPage implements OnInit {
 
     this.applicationsService
       .changeStatus(this.applicationId, {
-        newStatus: raw.newStatus,
+        status: raw.newStatus,
         note: toNullable(raw.note),
       })
       .pipe(finalize(() => this.savingStatus.set(false)))

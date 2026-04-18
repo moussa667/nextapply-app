@@ -32,11 +32,11 @@ export class ApplicationFormPage implements OnInit {
   readonly form = new FormGroup({
     companyName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(180)],
+      validators: [Validators.required, Validators.maxLength(150)],
     }),
     jobTitle: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(180)],
+      validators: [Validators.required, Validators.maxLength(150)],
     }),
     applicationDate: new FormControl(todayInputValue(), {
       nonNullable: true,
@@ -49,8 +49,8 @@ export class ApplicationFormPage implements OnInit {
       nonNullable: true,
       validators: [Validators.maxLength(120)],
     }),
-    jobUrl: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(800)] }),
-    notes: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(4000)] }),
+    jobUrl: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2048)] }),
+    notes: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(5000)] }),
     currentStatus: new FormControl<ApplicationStatus>('APPLIED', {
       nonNullable: true,
       validators: [Validators.required],

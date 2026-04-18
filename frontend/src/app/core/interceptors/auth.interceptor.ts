@@ -71,7 +71,7 @@ function withAccessToken(
 function canRefreshAfter(error: unknown, request: HttpRequest<unknown>): error is HttpErrorResponse {
   return (
     error instanceof HttpErrorResponse &&
-    error.status === 401 &&
+    [401, 403].includes(error.status) &&
     !request.context.get(AUTH_RETRY) &&
     !isAuthEndpoint(request.url)
   );

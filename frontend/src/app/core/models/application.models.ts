@@ -82,7 +82,7 @@ export interface UpdateApplicationRequest {
 }
 
 export interface ChangeApplicationStatusRequest {
-  newStatus: ApplicationStatus;
+  status: ApplicationStatus;
   note?: string | null;
 }
 
