@@ -1,0 +1,61 @@
+<main class="app-page profile-page">
+  <section class="profile-shell">
+    <header class="profile-topbar">
+      <a class="brand-mark" routerLink="/">NextApply</a>
+      <button class="quiet-button" type="button" (click)="logout()">Se déconnecter</button>
+    </header>
+
+    <section class="hero-card panel">
+      <div>
+        <p class="eyebrow">Profil minimal</p>
+        <h1>Session active.</h1>
+        <p>
+          Cette page est protégée par le guard Angular et hydratée via
+          <code>GET /api/v1/users/me</code>.
+        </p>
+      </div>
+    </section>
+
+    @if (loading()) {
+      <section class="panel state-card">
+        <p>Chargement du profil...</p>
+      </section>
+    } @else if (errorMessage()) {
+      <section class="panel state-card error">
+        <p>{{ errorMessage() }}</p>
+      </section>
+    } @else if (user(); as currentUser) {
+      <section class="profile-grid">
+        <article class="panel identity-card">
+          <div class="avatar" aria-hidden="true">
+            {{ currentUser.firstName.charAt(0) }}{{ currentUser.lastName.charAt(0) }}
+          </div>
+          <div>
+            <p class="eyebrow">Utilisateur courant</p>
+            <h2>{{ currentUser.firstName }} {{ currentUser.lastName }}</h2>
+            <p>{{ currentUser.email }}</p>
+          </div>
+        </article>
+
+        <article class="panel details-card">
+          <dl>
+            <div>
+              <dt>ID</dt>
+              <dd>{{ currentUser.id }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd>{{ currentUser.email }}</dd>
+            </div>
+            @if (currentUser.createdAt) {
+              <div>
+                <dt>Créé le</dt>
+                <dd>{{ currentUser.createdAt | date: 'medium' }}</dd>
+              </div>
+            }
+          </dl>
+        </article>
+      </section>
+    }
+  </section>
+</main>

@@ -1,0 +1,85 @@
+<main class="app-page register-page">
+  <section class="auth-shell">
+    <div class="auth-copy">
+      <a class="brand-mark" routerLink="/">NextApply</a>
+      <p class="eyebrow">Création de compte</p>
+      <h1>Un profil minimal, mais déjà branché au vrai backend.</h1>
+      <p>
+        Inscription, token d’accès, refresh token et redirection profil : juste le noyau utile du
+        Sprint 1.
+      </p>
+    </div>
+
+    <form class="panel auth-card" [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <p class="eyebrow">Register</p>
+        <h2>Créer un compte</h2>
+      </div>
+
+      <div class="name-grid">
+        <label class="form-field">
+          <span>Prénom</span>
+          <input type="text" formControlName="firstName" autocomplete="given-name" placeholder="Moussa" />
+          @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+            <small class="field-error">Prénom requis.</small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Nom</span>
+          <input type="text" formControlName="lastName" autocomplete="family-name" placeholder="Bouare" />
+          @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+            <small class="field-error">Nom requis.</small>
+          }
+        </label>
+      </div>
+
+      <label class="form-field">
+        <span>Email</span>
+        <input type="email" formControlName="email" autocomplete="email" placeholder="user@example.com" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <small class="field-error">Entre un email valide.</small>
+        }
+      </label>
+
+      <label class="form-field">
+        <span>Mot de passe</span>
+        <input
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          placeholder="8 caractères minimum"
+        />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="field-error">8 caractères minimum.</small>
+        }
+      </label>
+
+      <label class="form-field">
+        <span>Confirmer le mot de passe</span>
+        <input
+          type="password"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+          placeholder="Répète le mot de passe"
+        />
+        @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {
+          <small class="field-error">Les mots de passe ne correspondent pas.</small>
+        }
+      </label>
+
+      @if (errorMessage()) {
+        <p class="form-error">{{ errorMessage() }}</p>
+      }
+
+      <button class="primary-button" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Création...' : 'Créer le compte' }}
+      </button>
+
+      <p class="auth-switch">
+        Déjà inscrit ?
+        <a routerLink="/login">Se connecter</a>
+      </p>
+    </form>
+  </section>
+</main>
