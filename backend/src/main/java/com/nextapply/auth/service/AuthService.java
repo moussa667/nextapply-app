@@ -20,6 +20,7 @@ import java.util.Base64;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -56,7 +57,7 @@ public class AuthService {
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
 
-        User savedUser = userRepository.save(user);
+        User savedUser = saveNewUser(user);
         String refreshToken = createRefreshToken(savedUser);
         String accessToken = jwtService.generateAccessToken(savedUser);
 
@@ -70,6 +71,7 @@ public class AuthService {
                 .filter(candidate -> passwordEncoder.matches(request.password(), candidate.getPasswordHash()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
 
+        // MVP strategy: keep existing refresh tokens so the same user can stay logged in on multiple devices.
         String refreshToken = createRefreshToken(user);
         String accessToken = jwtService.generateAccessToken(user);
 
@@ -80,12 +82,13 @@ public class AuthService {
     public AuthResponse refresh(RefreshRequest request) {
         Instant now = Instant.now();
         RefreshToken currentToken = findUsableRefreshToken(request.refreshToken(), now);
+        User user = currentToken.getUser();
 
         currentToken.setRevokedAt(now);
-        String nextRefreshToken = createRefreshToken(currentToken.getUser());
-        String accessToken = jwtService.generateAccessToken(currentToken.getUser());
+        String nextRefreshToken = createRefreshToken(user);
+        String accessToken = jwtService.generateAccessToken(user);
 
-        return toAuthResponse(accessToken, nextRefreshToken, currentToken.getUser());
+        return toAuthResponse(accessToken, nextRefreshToken, user);
     }
 
     @Transactional
@@ -99,6 +102,14 @@ public class AuthService {
     private void validatePasswordConfirmation(RegisterRequest request) {
         if (!request.password().equals(request.confirmPassword())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Passwords do not match");
+        }
+    }
+
+    private User saveNewUser(User user) {
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already registered", exception);
         }
     }
 
