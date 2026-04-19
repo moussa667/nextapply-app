@@ -25,6 +25,12 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             ApplicationActionStatus status
     );
 
+    Optional<ApplicationAction> findFirstByApplicationAndActionTypeAndStatusOrderByRecommendedForAscCreatedAtAsc(
+            Application application,
+            ApplicationActionType actionType,
+            ApplicationActionStatus status
+    );
+
     Optional<ApplicationAction> findByIdAndApplication_User(UUID id, User user);
 
     boolean existsByApplicationAndActionTypeAndStatus(
