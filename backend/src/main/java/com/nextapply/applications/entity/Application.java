@@ -84,6 +84,12 @@ public class Application {
     @OneToMany(mappedBy = "application")
     private List<ApplicationStatusHistory> statusHistory = new ArrayList<>();
 
+    @OneToMany(mappedBy = "application")
+    private List<ApplicationContact> contacts = new ArrayList<>();
+
+    @OneToMany(mappedBy = "application")
+    private List<ApplicationAction> actions = new ArrayList<>();
+
     @PrePersist
     void onCreate() {
         Instant now = Instant.now();
