@@ -26,6 +26,8 @@ h3 {
 }
 
 p {
+  max-width: 34rem;
   margin: 0.35rem 0 0;
   color: var(--text-secondary);
+  line-height: 1.55;
 }

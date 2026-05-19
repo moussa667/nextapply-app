@@ -1,5 +1,5 @@
 <main class="app-page detail-page">
-  <section class="detail-shell">
+  <section class="detail-shell page-stack">
     <nav class="breadcrumb">
       <a routerLink="/applications">Candidatures</a>
       <span>/</span>
@@ -16,161 +16,490 @@
       </section>
     } @else if (application(); as current) {
       <section class="detail-header panel">
-        <div>
+        <div class="detail-title">
           <p class="eyebrow">Dossier candidature</p>
-          <h1>{{ current.companyName }}</h1>
+          <div class="title-row">
+            <h1>{{ current.companyName }}</h1>
+            <app-application-status-badge [status]="current.currentStatus" />
+          </div>
           <p>{{ current.jobTitle }}</p>
         </div>
 
         <div class="header-actions">
-          <app-application-status-badge [status]="current.currentStatus" />
           @if (current.archived) {
             <app-badge tone="neutral">Archivée</app-badge>
           }
+          <a class="quiet-button compact" [routerLink]="['/applications', current.id, 'edit']">
+            Modifier
+          </a>
         </div>
+
+        <dl class="summary-strip">
+          <div>
+            <dt>Date candidature</dt>
+            <dd>{{ current.applicationDate | date: 'mediumDate' }}</dd>
+          </div>
+          <div>
+            <dt>Canal</dt>
+            <dd [class.is-empty]="!current.channel">{{ current.channel || 'Non renseigné' }}</dd>
+          </div>
+          <div>
+            <dt>Relance</dt>
+            <dd>{{ current.doNotFollowUp ? 'Bloquée' : 'Autorisée' }}</dd>
+          </div>
+        </dl>
       </section>
 
-      @if (successMessage()) {
-        <p class="form-success">{{ successMessage() }}</p>
-      }
+      <section class="feedback-stack">
+        @if (successMessage()) {
+          <p class="form-success">{{ successMessage() }}</p>
+        }
 
-      <section class="detail-layout">
-        <article class="panel info-card">
-          <div class="section-heading">
-            <p class="eyebrow">Informations</p>
-            <h2>Vue complète</h2>
-          </div>
+        @if (errorMessage()) {
+          <p class="form-error">{{ errorMessage() }}</p>
+        }
+      </section>
 
-          <dl class="detail-list">
-            <div>
-              <dt>Poste</dt>
-              <dd>{{ current.jobTitle }}</dd>
-            </div>
-            <div>
-              <dt>Date candidature</dt>
-              <dd>{{ current.applicationDate | date: 'mediumDate' }}</dd>
-            </div>
-            @if (current.effectiveApplicationDate) {
-              <div>
-                <dt>Date effective</dt>
-                <dd>{{ current.effectiveApplicationDate | date: 'mediumDate' }}</dd>
-              </div>
-            }
-            <div>
-              <dt>Canal</dt>
-              <dd>{{ current.channel || 'Non renseigné' }}</dd>
-            </div>
-            <div>
-              <dt>Localisation</dt>
-              <dd>{{ current.location || 'Non renseignée' }}</dd>
-            </div>
-            <div>
-              <dt>Type entreprise</dt>
-              <dd>{{ current.companyType || 'Non renseigné' }}</dd>
-            </div>
-            <div>
-              <dt>Relance</dt>
-              <dd>{{ current.doNotFollowUp ? 'Ne pas relancer' : 'Relance autorisée' }}</dd>
-            </div>
-            @if (current.jobUrl) {
-              <div>
-                <dt>Lien offre</dt>
-                <dd><a [href]="current.jobUrl" target="_blank" rel="noopener">Ouvrir l’offre</a></dd>
-              </div>
-            }
-          </dl>
-
-          @if (current.notes) {
-            <div class="notes-block">
-              <p class="eyebrow">Notes</p>
-              <p>{{ current.notes }}</p>
-            </div>
-          }
-        </article>
-
-        <aside class="actions-stack">
-          <article class="panel action-card">
-            <p class="eyebrow">Actions</p>
-            <a class="primary-button" [routerLink]="['/applications', current.id, 'edit']">
-              Modifier
-            </a>
-            <button
-              class="quiet-button"
-              type="button"
-              [disabled]="archiving()"
-              (click)="toggleArchive()"
+      <section class="detail-flow">
+        <section class="detail-layout flow-block">
+          <article class="panel info-card">
+            <app-section
+              eyebrow="Informations"
+              title="Détails de la candidature"
+              description="Données utiles pour retrouver le contexte de l’opportunité."
             >
-              {{ current.archived ? 'Réactiver' : 'Archiver' }}
-            </button>
+              <dl class="detail-list meta-grid">
+                <div class="detail-item--wide">
+                  <dt>Poste ciblé</dt>
+                  <dd>{{ current.jobTitle }}</dd>
+                </div>
+                <div>
+                  <dt>Date de candidature</dt>
+                  <dd>{{ current.applicationDate | date: 'mediumDate' }}</dd>
+                </div>
+                <div>
+                  <dt>Date effective</dt>
+                  <dd>{{ (current.effectiveApplicationDate | date: 'mediumDate') || 'Identique à la date candidature' }}</dd>
+                </div>
+                <div>
+                  <dt>Canal d’acquisition</dt>
+                  <dd [class.is-empty]="!current.channel">{{ current.channel || 'Non renseigné' }}</dd>
+                </div>
+                <div>
+                  <dt>Localisation</dt>
+                  <dd [class.is-empty]="!current.location">{{ current.location || 'Non renseignée' }}</dd>
+                </div>
+                <div>
+                  <dt>Type d’entreprise</dt>
+                  <dd [class.is-empty]="!current.companyType">{{ current.companyType || 'Non renseigné' }}</dd>
+                </div>
+                <div>
+                  <dt>Politique de relance</dt>
+                  <dd>{{ current.doNotFollowUp ? 'Ne pas relancer' : 'Relance autorisée' }}</dd>
+                </div>
+                <div class="detail-item--wide">
+                  <dt>Lien de l’offre</dt>
+                  <dd>
+                    @if (current.jobUrl) {
+                      <a [href]="current.jobUrl" target="_blank" rel="noopener">Ouvrir l’offre</a>
+                    } @else {
+                      <span class="is-empty">Aucun lien renseigné</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+
+              <div class="notes-block">
+                <p class="eyebrow">Notes</p>
+                @if (current.notes) {
+                  <p>{{ current.notes }}</p>
+                } @else {
+                  <p class="is-empty">Aucune note ajoutée pour cette candidature.</p>
+                }
+              </div>
+            </app-section>
           </article>
 
-          <form class="panel action-card status-form" [formGroup]="statusForm" (ngSubmit)="changeStatus()">
-            <div>
-              <p class="eyebrow">Changer statut</p>
-              <h2>Nouvelle étape</h2>
-            </div>
+          <aside class="actions-stack">
+            <article
+              class="panel action-card recommendation-card"
+              [class.recommendation-card--blocked]="recommendation()?.blocked"
+            >
+              <app-section
+                eyebrow="Recommandation"
+                title="Prochaine action"
+                description="Suggestion générée à partir du contexte de candidature."
+              >
+                @if (recommendationLoading()) {
+                  <p class="state-copy">Calcul de la recommandation...</p>
+                } @else if (recommendation(); as currentRecommendation) {
+                  @if (currentRecommendation.blocked) {
+                    <div class="recommendation-state blocked">
+                      <span>Action bloquée</span>
+                      <strong>{{ currentRecommendation.blockingReason || 'Aucune action possible pour le moment.' }}</strong>
+                    </div>
+                  } @else if (currentRecommendation.recommendedActionType) {
+                    <div class="recommendation-state">
+                      <span>{{ formatActionType(currentRecommendation.recommendedActionType) }}</span>
+                      <strong>{{ currentRecommendation.recommendedFor | date: 'mediumDate' }}</strong>
+                    </div>
 
-            <label class="form-field">
-              <span>Statut</span>
-              <select formControlName="newStatus">
-                @for (status of statusOptions; track status.value) {
-                  <option [value]="status.value">{{ status.label }}</option>
-                }
-              </select>
-            </label>
+                    <dl class="recommendation-meta">
+                      <div>
+                        <dt>Canal suggéré</dt>
+                        <dd>{{ formatActionChannel(currentRecommendation.channel) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Type</dt>
+                        <dd>{{ formatActionType(currentRecommendation.recommendedActionType) }}</dd>
+                      </div>
+                    </dl>
 
-            <label class="form-field">
-              <span>Note historique</span>
-              <textarea
-                formControlName="note"
-                rows="4"
-                placeholder="Optionnel : contexte du changement..."
-              ></textarea>
-            </label>
-
-            @if (errorMessage()) {
-              <p class="form-error">{{ errorMessage() }}</p>
-            }
-
-            <button class="primary-button" type="submit" [disabled]="savingStatus()">
-              {{ savingStatus() ? 'Mise à jour...' : 'Mettre à jour' }}
-            </button>
-          </form>
-        </aside>
-      </section>
-
-      <section class="panel timeline-card">
-        <div class="section-heading">
-          <p class="eyebrow">Historique</p>
-          <h2>Timeline statut</h2>
-        </div>
-
-        @if (historyLoading()) {
-          <p class="timeline-muted">Chargement de l’historique...</p>
-        } @else if (history().length === 0) {
-          <p class="timeline-muted">Aucun historique disponible pour le moment.</p>
-        } @else {
-          <ol class="timeline">
-            @for (event of history(); track event.id) {
-              <li>
-                <span class="timeline-dot"></span>
-                <div>
-                  <strong>{{ statusLabel(event.newStatus) }}</strong>
-                  <p>
-                    @if (event.previousStatus) {
-                      {{ statusLabel(event.previousStatus) }} →
-                    }
-                    {{ statusLabel(event.newStatus) }}
-                  </p>
-                  @if (event.note) {
-                    <small>{{ event.note }}</small>
+                    <p class="reasoning-copy">
+                      {{ currentRecommendation.reasoningSummary || 'Recommandation disponible selon la politique de relance.' }}
+                    </p>
+                  } @else {
+                    <div class="recommendation-state quiet">
+                      <span>Aucune action</span>
+                      <strong>Pas de relance recommandée</strong>
+                    </div>
+                    <p class="reasoning-copy">
+                      {{ currentRecommendation.reasoningSummary || 'Le moteur métier ne recommande rien pour ce dossier.' }}
+                    </p>
                   }
-                  <time>{{ event.changedAt | date: 'medium' }}</time>
+                } @else {
+                  <p class="state-copy">Recommandation indisponible pour le moment.</p>
+                }
+              </app-section>
+            </article>
+
+            <article class="panel action-card action-card--primary">
+              <app-section
+                eyebrow="Suivi"
+                title="Actions liées"
+                description="Vue rapide des actions déjà générées pour ce dossier."
+              >
+                <p class="linked-actions-summary">
+                  {{ actions().length }}
+                  {{ actions().length > 1 ? 'actions enregistrées' : 'action enregistrée' }}
+                </p>
+
+                @if (actionsLoading()) {
+                  <p class="state-copy">Chargement des actions...</p>
+                } @else if (actionsErrorMessage()) {
+                  <p class="form-error">{{ actionsErrorMessage() }}</p>
+                } @else if (orderedActions().length === 0) {
+                  <div class="linked-actions-empty">
+                    <strong>Aucune action liée pour l’instant.</strong>
+                    <p>Les prochaines actions générées par le moteur métier apparaîtront ici.</p>
+                  </div>
+                } @else {
+                  <div class="linked-actions-list">
+                    @for (action of orderedActions(); track action.id) {
+                      <article
+                        class="linked-action-item"
+                        [class.linked-action-item--resolved]="action.status !== 'PENDING'"
+                      >
+                        <div class="linked-action-head">
+                          <div>
+                            <strong>{{ formatActionType(action.actionType) }}</strong>
+                            <span>
+                              @if (action.recommendedFor) {
+                                {{ action.recommendedFor | date: 'mediumDate' }}
+                              } @else {
+                                Planification à venir
+                              }
+                            </span>
+                          </div>
+                          <app-badge [tone]="actionStatusTone(action.status, action.isOverdue)">
+                            {{ actionStatusLabel(action.status) }}
+                          </app-badge>
+                        </div>
+
+                        <div class="linked-action-meta">
+                          <span>{{ formatActionChannel(action.channel) }}</span>
+                          @if (action.targetContactName) {
+                            <span>{{ action.targetContactName }}</span>
+                          }
+                          @if (action.isOverdue && action.status === 'PENDING') {
+                            <span>En retard</span>
+                          }
+                        </div>
+
+                        <p class="reasoning-copy">
+                          {{ action.reasoningSummary || 'Action pilotée par le moteur métier de suivi.' }}
+                        </p>
+
+                        @if (action.status === 'PENDING') {
+                          <div class="linked-action-controls">
+                            <button
+                              class="primary-button compact"
+                              type="button"
+                              [disabled]="actionBusyId() === action.id"
+                              (click)="updateActionState(action, 'done')"
+                            >
+                              {{ actionBusyId() === action.id ? 'Mise à jour...' : 'DONE' }}
+                            </button>
+                            <button
+                              class="quiet-button compact"
+                              type="button"
+                              [disabled]="actionBusyId() === action.id"
+                              (click)="updateActionState(action, 'skipped')"
+                            >
+                              SKIPPED
+                            </button>
+                            <button
+                              class="ghost-button compact"
+                              type="button"
+                              [disabled]="actionBusyId() === action.id"
+                              (click)="updateActionState(action, 'canceled')"
+                            >
+                              CANCELED
+                            </button>
+                          </div>
+                        }
+                      </article>
+                    }
+                  </div>
+                }
+              </app-section>
+            </article>
+
+            <article class="panel action-card action-card--primary">
+              <app-section eyebrow="Actions" title="Gestion rapide">
+                <a class="primary-button" [routerLink]="['/applications', current.id, 'edit']">
+                  Modifier la fiche
+                </a>
+                <button
+                  class="quiet-button"
+                  type="button"
+                  [disabled]="archiving()"
+                  (click)="toggleArchive()"
+                >
+                  {{ current.archived ? 'Réactiver la candidature' : 'Archiver la candidature' }}
+                </button>
+              </app-section>
+            </article>
+
+            <form class="panel action-card status-form" [formGroup]="statusForm" (ngSubmit)="changeStatus()">
+              <app-section
+                eyebrow="Statut"
+                title="Changer l’étape"
+                description="Chaque changement ajoute une ligne dans l’historique."
+              >
+                <label class="form-field">
+                  <span>Nouveau statut</span>
+                  <select formControlName="newStatus">
+                    @for (status of statusOptions; track status.value) {
+                      <option [value]="status.value">{{ status.label }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="form-field">
+                  <span>Note d’historique</span>
+                  <textarea
+                    formControlName="note"
+                    rows="4"
+                    placeholder="Optionnel : contexte du changement..."
+                  ></textarea>
+                </label>
+
+                <button class="primary-button" type="submit" [disabled]="savingStatus()">
+                  {{ savingStatus() ? 'Mise à jour...' : 'Mettre à jour le statut' }}
+                </button>
+              </app-section>
+            </form>
+          </aside>
+          <section class="panel contacts-card detail-secondary-card">
+            <app-section
+              eyebrow="Contacts"
+              title="Contacts associés"
+              description="Ajoute les recruteurs, managers ou référents liés à cette candidature."
+            >
+              <div class="contacts-toolbar">
+                <p>
+                  {{ contacts().length }}
+                  {{ contacts().length > 1 ? 'contacts enregistrés' : 'contact enregistré' }}
+                </p>
+                <button class="quiet-button compact" type="button" (click)="openCreateContact()">
+                  Ajouter un contact
+                </button>
+              </div>
+
+              @if (contactFormOpen()) {
+                <form class="contact-form" [formGroup]="contactForm" (ngSubmit)="saveContact()">
+                  <div class="contact-form-grid">
+                    <label class="form-field">
+                      <span>Nom complet</span>
+                      <input type="text" formControlName="fullName" placeholder="Ex. Sarah Martin" />
+                      @if (contactForm.controls.fullName.touched && contactForm.controls.fullName.invalid) {
+                        <small class="field-error">Le nom est requis.</small>
+                      }
+                    </label>
+
+                    <label class="form-field">
+                      <span>Rôle / titre</span>
+                      <input type="text" formControlName="roleOrTitle" placeholder="Ex. Talent Partner" />
+                    </label>
+
+                    <label class="form-field">
+                      <span>Email</span>
+                      <input type="email" formControlName="email" placeholder="contact@company.com" />
+                      @if (contactForm.controls.email.touched && contactForm.controls.email.invalid) {
+                        <small class="field-error">Entre un email valide.</small>
+                      }
+                    </label>
+
+                    <label class="form-field">
+                      <span>Type de contact</span>
+                      <select formControlName="contactType">
+                        @for (type of contactTypeOptions; track type.value) {
+                          <option [value]="type.value">{{ type.label }}</option>
+                        }
+                      </select>
+                    </label>
+
+                    <label class="form-field contact-form-wide">
+                      <span>LinkedIn</span>
+                      <input type="url" formControlName="linkedinUrl" placeholder="https://linkedin.com/in/..." />
+                    </label>
+
+                    <label class="form-field contact-form-wide">
+                      <span>Note</span>
+                      <textarea
+                        formControlName="notes"
+                        rows="3"
+                        placeholder="Contexte, dernier échange, angle de nudge..."
+                      ></textarea>
+                    </label>
+                  </div>
+
+                  <label class="checkbox-field">
+                    <input type="checkbox" formControlName="primaryContact" />
+                    <span>Marquer comme contact principal pour les recommandations</span>
+                  </label>
+
+                  <div class="contact-form-actions">
+                    <button class="primary-button" type="submit" [disabled]="savingContact()">
+                      {{ savingContact() ? 'Enregistrement...' : editingContactId() ? 'Mettre à jour' : 'Ajouter le contact' }}
+                    </button>
+                    <button class="quiet-button" type="button" (click)="cancelContactForm()">
+                      Annuler
+                    </button>
+                  </div>
+                </form>
+              }
+
+              @if (contactsLoading()) {
+                <p class="state-copy">Chargement des contacts...</p>
+              } @else if (contacts().length === 0) {
+                <div class="contacts-empty">
+                  <strong>Aucun contact pour cette candidature.</strong>
+                  <p>Ajoute un recruteur ou un référent pour débloquer les nudges intelligents.</p>
                 </div>
-              </li>
-            }
-          </ol>
-        }
+              } @else {
+                <div class="contacts-list">
+                  @for (contact of contacts(); track contact.id) {
+                    <article class="contact-card" [class.contact-card--primary]="contact.primaryContact">
+                      <div class="contact-card-header">
+                        <div>
+                          <strong>{{ contact.fullName }}</strong>
+                          <span>{{ contact.roleOrTitle || contactTypeLabel(contact.contactType) }}</span>
+                        </div>
+                        @if (contact.primaryContact) {
+                          <app-badge tone="primary">Principal</app-badge>
+                        }
+                      </div>
+
+                      <div class="contact-badges">
+                        <app-badge tone="neutral">{{ contactTypeLabel(contact.contactType) }}</app-badge>
+                        @if (contact.email) {
+                          <app-badge tone="info">Email</app-badge>
+                        }
+                        @if (contact.linkedinUrl) {
+                          <app-badge tone="info">LinkedIn</app-badge>
+                        }
+                      </div>
+
+                      <dl class="contact-methods">
+                        <div>
+                          <dt>Email</dt>
+                          <dd [class.is-empty]="!contact.email">{{ contact.email || 'Non renseigné' }}</dd>
+                        </div>
+                        <div>
+                          <dt>LinkedIn</dt>
+                          <dd>
+                            @if (contact.linkedinUrl) {
+                              <a [href]="contact.linkedinUrl" target="_blank" rel="noopener">Ouvrir le profil</a>
+                            } @else {
+                              <span class="is-empty">Non renseigné</span>
+                            }
+                          </dd>
+                        </div>
+                      </dl>
+
+                      @if (contact.notes) {
+                        <p class="contact-note">{{ contact.notes }}</p>
+                      }
+
+                      <div class="contact-actions">
+                        <button class="quiet-button compact" type="button" (click)="editContact(contact)">
+                          Modifier
+                        </button>
+                        <button
+                          class="ghost-button compact"
+                          type="button"
+                          [disabled]="deletingContactId() === contact.id"
+                          (click)="deleteContact(contact)"
+                        >
+                          {{ deletingContactId() === contact.id ? 'Suppression...' : 'Supprimer' }}
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </app-section>
+          </section>
+        </section>
+
+        <section class="panel timeline-card flow-block flow-block--secondary">
+          <app-section
+            eyebrow="Historique"
+            title="Historique des statuts"
+            description="Les changements les plus récents apparaissent en premier."
+          >
+          @if (historyLoading()) {
+            <p class="timeline-muted">Chargement de l’historique...</p>
+          } @else if (history().length === 0) {
+            <p class="timeline-muted">Aucun historique disponible pour le moment.</p>
+          } @else {
+            <ol class="timeline">
+              @for (event of history(); track event.id) {
+                <li>
+                  <div class="timeline-content">
+                    <div class="timeline-title-row">
+                      <strong>{{ statusLabel(event.newStatus) }}</strong>
+                      <time>{{ event.changedAt | date: 'medium' }}</time>
+                    </div>
+                    <p class="timeline-transition">
+                      @if (event.previousStatus) {
+                        <span>{{ statusLabel(event.previousStatus) }}</span>
+                        <span aria-hidden="true">→</span>
+                      }
+                      <span>{{ statusLabel(event.newStatus) }}</span>
+                    </p>
+                    @if (event.note) {
+                      <small>{{ event.note }}</small>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+          </app-section>
+        </section>
       </section>
     }
   </section>

@@ -1,33 +1,46 @@
-.applications-shell {
-  display: grid;
-  gap: 1.25rem;
-}
-
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: 0.85rem;
+}
+
+.metric-card--primary {
+  border-color: rgba(29, 78, 216, 0.18);
+  background:
+    linear-gradient(135deg, rgba(29, 78, 216, 0.08), transparent 58%),
+    var(--bg-surface);
 }
 
 .workspace-card {
   display: grid;
-  gap: 1.1rem;
+  gap: 1rem;
   padding: var(--space-card);
 }
 
 .toolbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
   align-items: end;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.toolbar-copy {
+  display: grid;
+  gap: 0.25rem;
 }
 
 .toolbar h2 {
-  margin: 0.25rem 0 0;
+  margin: 0;
   color: var(--text-primary);
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 800;
   letter-spacing: -0.035em;
+}
+
+.toolbar-copy p:not(.eyebrow) {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
 }
 
 .toolbar-controls,
@@ -37,10 +50,15 @@
   gap: 0.65rem;
 }
 
+.toolbar-controls {
+  align-items: end;
+  justify-content: flex-end;
+}
+
 .search-field {
   display: grid;
   gap: 0.4rem;
-  min-width: min(20rem, 100%);
+  width: min(22rem, 42vw);
 }
 
 .search-field span {
@@ -50,13 +68,16 @@
 }
 
 .search-field input {
-  min-height: 2.65rem;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   color: var(--text-primary);
+  min-height: var(--control-height);
   outline: 0;
   padding: 0 0.9rem;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .search-field input:focus {
@@ -74,14 +95,18 @@
 }
 
 .segmented-control button {
-  min-height: 2.25rem;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+  min-height: 2.25rem;
   font-weight: 700;
   padding: 0 0.75rem;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .segmented-control button.active {
@@ -92,30 +117,33 @@
 
 .applications-table {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.45rem;
 }
 
 .table-row {
   display: grid;
   grid-template-columns:
-    minmax(14rem, 1.35fr) minmax(8rem, 0.7fr) minmax(7rem, 0.55fr)
-    minmax(8rem, 0.6fr) minmax(10rem, 0.72fr);
+    minmax(15rem, 1.4fr) minmax(8.5rem, 0.72fr) minmax(7rem, 0.55fr)
+    minmax(8rem, 0.62fr) minmax(10.5rem, 0.72fr);
   gap: 1rem;
   align-items: center;
 }
 
 .table-head {
   color: var(--text-tertiary);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 800;
-  padding: 0 0.9rem;
+  letter-spacing: 0.04em;
+  padding: 0 0.95rem;
+  text-transform: uppercase;
 }
 
 .application-row {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
-  padding: 0.9rem;
+  min-height: 5.15rem;
+  padding: 0.85rem 0.95rem;
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast),
@@ -130,19 +158,43 @@
 
 .company-cell {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.18rem;
+  min-width: 0;
 }
 
 .company-cell strong {
   color: var(--text-primary);
-  font-size: 0.98rem;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
 }
 
 .company-cell span,
 .muted-cell,
 .company-cell small {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+}
+
+.company-cell small,
+.is-empty {
+  color: var(--text-tertiary);
+}
+
+.status-cell {
+  display: flex;
+}
+
+.muted-cell {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.row-actions {
+  justify-content: flex-end;
+}
+
+.cell-label {
+  display: none;
 }
 
 .state-card {
@@ -157,6 +209,18 @@
   color: var(--text-secondary);
 }
 
+.archives-empty,
+.tracker-empty {
+  min-height: 14rem;
+}
+
+.archives-empty {
+  border-style: solid;
+  background:
+    linear-gradient(135deg, rgba(100, 116, 139, 0.08), transparent 62%),
+    var(--bg-muted);
+}
+
 @media (max-width: 980px) {
   .metrics-grid {
     grid-template-columns: 1fr;
@@ -169,6 +233,11 @@
 
   .toolbar-controls {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-field {
+    width: 100%;
   }
 
   .table-head {
@@ -177,5 +246,42 @@
 
   .table-row {
     grid-template-columns: 1fr;
+    gap: 0.8rem;
+  }
+
+  .application-row {
+    align-items: stretch;
+  }
+
+  .status-cell,
+  .muted-cell,
+  .row-actions {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .cell-label {
+    display: inline-flex;
+    color: var(--text-tertiary);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+@media (max-width: 760px) {
+  .segmented-control {
+    width: 100%;
+  }
+
+  .segmented-control button {
+    flex: 1;
+  }
+
+  .row-actions {
+    align-items: stretch;
+    flex-direction: column;
   }
 }

@@ -3,8 +3,16 @@ package com.nextapply.applications.service.recommendation;
 import com.nextapply.applications.dto.ApplicationRecommendationResponse;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
+import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationActionType;
+import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
+import com.nextapply.applications.service.action.ActionSyncService;
 import com.nextapply.users.entity.User;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,23 +25,39 @@ import org.springframework.web.server.ResponseStatusException;
 public class RecommendationQueryService {
 
     private final ApplicationRepository applicationRepository;
-    private final ApplicationActionGeneratorService actionGeneratorService;
+    private final ApplicationActionRepository actionRepository;
+    private final FollowUpPolicyService followUpPolicyService;
+    private final ActionSyncService actionSyncService;
 
     @Transactional
     public ApplicationRecommendationResponse getCurrentRecommendation(User currentUser, UUID applicationId) {
         Application application = applicationRepository.findByIdAndUser(applicationId, currentUser)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
 
-        RecommendationGenerationResult result = actionGeneratorService.generateCurrentRecommendation(application);
-        if (result.blocked()) {
-            return ApplicationRecommendationResponse.blocked(result.blockingReason());
+        Optional<String> blockingReason = followUpPolicyService.findBlockingReason(application);
+        actionSyncService.syncApplication(application);
+
+        if (blockingReason.isPresent()) {
+            return ApplicationRecommendationResponse.blocked(blockingReason.get());
         }
 
-        if (result.action() == null) {
-            return ApplicationRecommendationResponse.none(result.reasoningSummary());
+        List<ApplicationAction> pendingActions = actionRepository.findAllByApplicationAndStatusOrderByRecommendedForAscCreatedAtAsc(
+                        application,
+                        ApplicationActionStatus.PENDING
+                )
+                .stream()
+                .filter(action -> action.getRecommendedFor() != null)
+                .sorted(Comparator
+                        .comparing(ApplicationAction::getRecommendedFor)
+                        .thenComparing(action -> priority(action.getActionType()))
+                        .thenComparing(ApplicationAction::getCreatedAt))
+                .toList();
+
+        if (pendingActions.isEmpty()) {
+            return ApplicationRecommendationResponse.none("No follow-up or nudge is currently recommended.");
         }
 
-        return toResponse(result.action());
+        return toResponse(pickRecommendation(pendingActions, LocalDate.now()));
     }
 
     private ApplicationRecommendationResponse toResponse(ApplicationAction action) {
@@ -45,5 +69,21 @@ public class RecommendationQueryService {
                 false,
                 null
         );
+    }
+
+    private ApplicationAction pickRecommendation(List<ApplicationAction> pendingActions, LocalDate today) {
+        return pendingActions.stream()
+                .filter(action -> !action.getRecommendedFor().isAfter(today))
+                .findFirst()
+                .orElseGet(() -> pendingActions.getFirst());
+    }
+
+    private int priority(ApplicationActionType actionType) {
+        return switch (actionType) {
+            case FOLLOW_UP_1 -> 0;
+            case FOLLOW_UP_2 -> 1;
+            case NUDGE -> 2;
+            case NOTE -> 3;
+        };
     }
 }

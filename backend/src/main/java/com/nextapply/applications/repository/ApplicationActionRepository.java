@@ -5,6 +5,7 @@ import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.users.entity.User;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +32,12 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             ApplicationActionStatus status
     );
 
+    List<ApplicationAction> findAllByApplicationAndActionTypeAndStatusOrderByRecommendedForAscCreatedAtAsc(
+            Application application,
+            ApplicationActionType actionType,
+            ApplicationActionStatus status
+    );
+
     Optional<ApplicationAction> findByIdAndApplication_User(UUID id, User user);
 
     boolean existsByApplicationAndActionTypeAndStatus(
@@ -43,5 +50,17 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             Application application,
             Collection<ApplicationActionType> actionTypes,
             Collection<ApplicationActionStatus> statuses
+    );
+
+    List<ApplicationAction> findAllByApplication_UserAndApplication_ArchivedFalseAndStatusAndRecommendedForOrderByCreatedAtAsc(
+            User user,
+            ApplicationActionStatus status,
+            LocalDate recommendedFor
+    );
+
+    List<ApplicationAction> findAllByApplication_UserAndApplication_ArchivedFalseAndStatusAndRecommendedForBeforeOrderByRecommendedForAscCreatedAtAsc(
+            User user,
+            ApplicationActionStatus status,
+            LocalDate recommendedFor
     );
 }

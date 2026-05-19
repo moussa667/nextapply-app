@@ -16,6 +16,7 @@
   display: flex;
   justify-content: center;
   gap: 0.25rem;
+  min-width: 0;
 }
 
 .app-nav a,
@@ -47,6 +48,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-width: 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-subtle);
@@ -89,5 +91,9 @@
 
   .session-chip {
     justify-content: space-between;
+  }
+
+  .session-chip span {
+    max-width: min(16rem, 58vw);
   }
 }

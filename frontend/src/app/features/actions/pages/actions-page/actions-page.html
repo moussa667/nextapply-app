@@ -1,0 +1,237 @@
+<main class="app-page actions-page">
+  <section class="actions-shell page-stack">
+    <app-page-header
+      eyebrow="Rythme quotidien"
+      title="Actions du jour"
+      description="Une vue exécutable pour traiter les relances dues, gérer les retards et ouvrir directement le bon dossier."
+    >
+      <a class="quiet-button" routerLink="/applications">Voir le pipeline</a>
+      <button class="primary-button" type="button" (click)="loadActions()">Rafraîchir</button>
+    </app-page-header>
+
+    <section class="metrics-grid" aria-label="Indicateurs des actions">
+      <app-stat-card
+        class="metric-card metric-card--warning"
+        label="En retard"
+        [value]="overdueCount()"
+        helper="à traiter en priorité"
+      />
+      <app-stat-card
+        class="metric-card metric-card--primary"
+        label="Aujourd’hui"
+        [value]="todayCount()"
+        helper="actions dues ce jour"
+      />
+      <app-stat-card
+        class="metric-card"
+        label="Charge visible"
+        [value]="totalVisible()"
+        helper="actions ouvertes dans cette vue"
+      />
+    </section>
+
+    @if (successMessage()) {
+      <p class="form-success">{{ successMessage() }}</p>
+    }
+
+    @if (errorMessage()) {
+      <p class="form-error">{{ errorMessage() }}</p>
+    }
+
+    @if (loading()) {
+      <section class="panel state-card">
+        <p>Chargement des actions du jour...</p>
+      </section>
+    } @else if (totalVisible() === 0) {
+      <app-empty-state
+        eyebrow="Aujourd’hui"
+        title="Aucune action à traiter."
+        description="Ton espace quotidien est vide pour le moment. Reviens plus tard ou consulte les candidatures pour garder le pipeline à jour."
+      >
+        <a class="quiet-button" routerLink="/applications">Ouvrir les candidatures</a>
+      </app-empty-state>
+    } @else {
+      <section class="actions-board">
+        <section class="panel action-group action-group--overdue">
+          <div class="group-header">
+            <div class="group-copy">
+              <p class="eyebrow">Priorité</p>
+              <h2>En retard</h2>
+              <p>Les actions qui dépassent leur date recommandée.</p>
+            </div>
+            <app-badge tone="warning">{{ overdueCount() }}</app-badge>
+          </div>
+
+          @if (overdueActions().length === 0) {
+            <div class="action-empty">
+              <strong>Rien en retard.</strong>
+              <p>Le backlog critique est sous contrôle.</p>
+            </div>
+          } @else {
+            <div class="daily-actions-list">
+              @for (action of overdueActions(); track action.id) {
+                <article class="daily-action-row daily-action-row--overdue">
+                  <div class="daily-action-main">
+                    <div class="daily-action-head">
+                      <div class="daily-action-copy">
+                        <strong>{{ action.companyName }}</strong>
+                        <p>{{ action.jobTitle }}</p>
+                      </div>
+                      <div class="daily-action-badges">
+                        <app-badge tone="primary">{{ actionTypeLabel(action.actionType) }}</app-badge>
+                        <app-badge tone="warning">En retard</app-badge>
+                      </div>
+                    </div>
+
+                    <dl class="daily-action-meta">
+                      <div>
+                        <dt>Date recommandée</dt>
+                        <dd>
+                          @if (action.recommendedFor) {
+                            {{ action.recommendedFor | date: 'mediumDate' }}
+                          } @else {
+                            À planifier
+                          }
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Canal suggéré</dt>
+                        <dd>{{ formatActionChannel(action.channel) }}</dd>
+                      </div>
+                    </dl>
+
+                    <p class="daily-action-reasoning">
+                      {{ action.reasoningSummary || 'Action générée automatiquement par le moteur métier.' }}
+                    </p>
+                  </div>
+
+                  <div class="daily-action-side">
+                    <a class="quiet-button compact" [routerLink]="['/applications', action.applicationId]">
+                      Ouvrir la candidature
+                    </a>
+                    <div class="daily-action-buttons">
+                      <button
+                        class="primary-button compact"
+                        type="button"
+                        [disabled]="busyId() === action.id"
+                        (click)="updateAction(action, 'done')"
+                      >
+                        {{ busyId() === action.id ? 'Mise à jour...' : 'DONE' }}
+                      </button>
+                      <button
+                        class="quiet-button compact"
+                        type="button"
+                        [disabled]="busyId() === action.id"
+                        (click)="updateAction(action, 'skipped')"
+                      >
+                        SKIPPED
+                      </button>
+                      <button
+                        class="ghost-button compact"
+                        type="button"
+                        [disabled]="busyId() === action.id"
+                        (click)="updateAction(action, 'canceled')"
+                      >
+                        CANCELED
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="panel action-group">
+          <div class="group-header">
+            <div class="group-copy">
+              <p class="eyebrow">Execution</p>
+              <h2>À faire aujourd’hui</h2>
+              <p>Les actions planifiées pour aujourd’hui, prêtes à être traitées.</p>
+            </div>
+            <app-badge tone="info">{{ todayCount() }}</app-badge>
+          </div>
+
+          @if (todayActions().length === 0) {
+            <div class="action-empty">
+              <strong>Aucune action due aujourd’hui.</strong>
+              <p>Tu peux te concentrer sur les opportunités ouvertes ou les retards restants.</p>
+            </div>
+          } @else {
+            <div class="daily-actions-list">
+              @for (action of todayActions(); track action.id) {
+                <article class="daily-action-row">
+                  <div class="daily-action-main">
+                    <div class="daily-action-head">
+                      <div class="daily-action-copy">
+                        <strong>{{ action.companyName }}</strong>
+                        <p>{{ action.jobTitle }}</p>
+                      </div>
+                      <div class="daily-action-badges">
+                        <app-badge tone="primary">{{ actionTypeLabel(action.actionType) }}</app-badge>
+                        <app-badge tone="info">Aujourd’hui</app-badge>
+                      </div>
+                    </div>
+
+                    <dl class="daily-action-meta">
+                      <div>
+                        <dt>Date recommandée</dt>
+                        <dd>
+                          @if (action.recommendedFor) {
+                            {{ action.recommendedFor | date: 'mediumDate' }}
+                          } @else {
+                            Aujourd’hui
+                          }
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Canal suggéré</dt>
+                        <dd>{{ formatActionChannel(action.channel) }}</dd>
+                      </div>
+                    </dl>
+
+                    <p class="daily-action-reasoning">
+                      {{ action.reasoningSummary || 'Action générée automatiquement par le moteur métier.' }}
+                    </p>
+                  </div>
+
+                  <div class="daily-action-side">
+                    <a class="quiet-button compact" [routerLink]="['/applications', action.applicationId]">
+                      Ouvrir la candidature
+                    </a>
+                    <div class="daily-action-buttons">
+                      <button
+                        class="primary-button compact"
+                        type="button"
+                        [disabled]="busyId() === action.id"
+                        (click)="updateAction(action, 'done')"
+                      >
+                        {{ busyId() === action.id ? 'Mise à jour...' : 'DONE' }}
+                      </button>
+                      <button
+                        class="quiet-button compact"
+                        type="button"
+                        [disabled]="busyId() === action.id"
+                        (click)="updateAction(action, 'skipped')"
+                      >
+                        SKIPPED
+                      </button>
+                      <button
+                        class="ghost-button compact"
+                        type="button"
+                        [disabled]="busyId() === action.id"
+                        (click)="updateAction(action, 'canceled')"
+                      >
+                        CANCELED
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      </section>
+    }
+  </section>
+</main>

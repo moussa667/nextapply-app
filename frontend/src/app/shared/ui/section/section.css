@@ -19,4 +19,5 @@ h2 {
 p:not(.ui-eyebrow) {
   margin: 0;
   color: var(--text-secondary);
+  line-height: 1.55;
 }

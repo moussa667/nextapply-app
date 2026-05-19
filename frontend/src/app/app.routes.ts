@@ -23,6 +23,13 @@ export const routes: Routes = [
     title: 'Profile - NextApply',
   },
   {
+    path: 'actions',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/actions/pages/actions-page/actions-page').then((m) => m.ActionsPage),
+    title: 'Actions - NextApply',
+  },
+  {
     path: 'applications',
     canActivate: [authGuard],
     loadComponent: () =>

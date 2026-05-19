@@ -11,6 +11,7 @@ import com.nextapply.applications.entity.ApplicationStatusHistory;
 import com.nextapply.applications.enums.ApplicationStatus;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.repository.ApplicationStatusHistoryRepository;
+import com.nextapply.applications.service.action.ActionSyncService;
 import com.nextapply.users.entity.User;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,6 +31,7 @@ public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
     private final ApplicationStatusHistoryRepository statusHistoryRepository;
+    private final ActionSyncService actionSyncService;
 
     @Transactional
     public ApplicationDetailResponse create(User currentUser, CreateApplicationRequest request) {
@@ -44,6 +46,7 @@ public class ApplicationService {
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
         createStatusHistory(savedApplication, null, initialStatus, currentUser, null);
+        actionSyncService.syncApplication(savedApplication);
 
         return ApplicationDetailResponse.from(savedApplication);
     }
@@ -70,6 +73,7 @@ public class ApplicationService {
         applyUpdateFields(application, request);
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
+        actionSyncService.syncApplication(savedApplication);
         return ApplicationDetailResponse.from(savedApplication);
     }
 
@@ -79,6 +83,7 @@ public class ApplicationService {
         application.setArchived(true);
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
+        actionSyncService.syncApplication(savedApplication);
         return ApplicationDetailResponse.from(savedApplication);
     }
 
@@ -88,6 +93,7 @@ public class ApplicationService {
         application.setArchived(false);
 
         Application savedApplication = applicationRepository.saveAndFlush(application);
+        actionSyncService.syncApplication(savedApplication);
         return ApplicationDetailResponse.from(savedApplication);
     }
 
@@ -113,6 +119,7 @@ public class ApplicationService {
                 currentUser,
                 trimToNull(request.note())
         );
+        actionSyncService.syncApplication(savedApplication);
 
         return ApplicationDetailResponse.from(savedApplication);
     }

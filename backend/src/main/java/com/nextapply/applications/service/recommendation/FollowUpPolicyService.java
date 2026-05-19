@@ -27,12 +27,6 @@ public class FollowUpPolicyService {
             ApplicationStatus.INTERVIEW,
             ApplicationStatus.TECHNICAL_TEST
     );
-    private static final Set<ApplicationActionStatus> USED_ACTION_STATUSES = EnumSet.of(
-            ApplicationActionStatus.PENDING,
-            ApplicationActionStatus.DONE,
-            ApplicationActionStatus.SKIPPED
-    );
-
     private final ApplicationActionRepository actionRepository;
     private final WorkingDayService workingDayService;
 
@@ -154,7 +148,14 @@ public class FollowUpPolicyService {
     private boolean hasUsedAction(List<ApplicationAction> actions, ApplicationActionType actionType) {
         return actions.stream()
                 .filter(action -> action.getActionType() == actionType)
-                .anyMatch(action -> USED_ACTION_STATUSES.contains(action.getStatus()));
+                .anyMatch(this::countsAsUsedAction);
+    }
+
+    private boolean countsAsUsedAction(ApplicationAction action) {
+        return switch (action.getStatus()) {
+            case PENDING, DONE, SKIPPED -> true;
+            case CANCELED -> !action.isCanceledByRule();
+        };
     }
 
     private ActionRecommendationCandidate toCandidate(ApplicationAction action, String fallbackReasoning) {

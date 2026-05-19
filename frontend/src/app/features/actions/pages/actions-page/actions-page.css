@@ -1,0 +1,170 @@
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.metric-card--primary {
+  border-color: rgba(29, 78, 216, 0.18);
+  background:
+    linear-gradient(135deg, rgba(29, 78, 216, 0.08), transparent 58%),
+    var(--bg-surface);
+}
+
+.metric-card--warning {
+  border-color: rgba(180, 83, 9, 0.18);
+  background:
+    linear-gradient(135deg, rgba(245, 158, 11, 0.08), transparent 58%),
+    var(--bg-surface);
+}
+
+.actions-board,
+.daily-actions-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.action-group {
+  display: grid;
+  gap: 1rem;
+  padding: var(--space-card);
+}
+
+.action-group--overdue {
+  border-color: rgba(180, 83, 9, 0.18);
+}
+
+.group-header,
+.daily-action-head,
+.daily-action-side,
+.daily-action-buttons,
+.daily-action-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.group-header,
+.daily-action-head {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.group-copy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.group-copy h2,
+.daily-action-copy p,
+.daily-action-reasoning,
+.action-empty p {
+  margin: 0;
+}
+
+.group-copy h2,
+.daily-action-copy strong,
+.action-empty strong {
+  color: var(--text-primary);
+}
+
+.group-copy h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.03em;
+}
+
+.group-copy p:not(.eyebrow),
+.daily-action-copy p,
+.daily-action-reasoning,
+.action-empty p {
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.daily-action-row,
+.action-empty {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  padding: 1rem;
+}
+
+.daily-action-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.daily-action-row--overdue {
+  background:
+    linear-gradient(135deg, rgba(245, 158, 11, 0.08), transparent 64%),
+    var(--bg-surface);
+}
+
+.daily-action-main {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.daily-action-copy {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.daily-action-copy strong {
+  font-size: 1rem;
+}
+
+.daily-action-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.daily-action-meta div {
+  display: grid;
+  gap: 0.22rem;
+}
+
+.daily-action-meta dt {
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.daily-action-meta dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.daily-action-side {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: 12.5rem;
+}
+
+.daily-action-buttons {
+  justify-content: flex-end;
+}
+
+@media (max-width: 980px) {
+  .metrics-grid,
+  .daily-action-row,
+  .daily-action-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .daily-action-side {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .daily-action-buttons,
+  .daily-action-side {
+    flex-direction: column;
+  }
+}

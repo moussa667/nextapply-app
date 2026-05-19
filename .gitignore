@@ -1,0 +1,90 @@
+# =========================
+# OS / system files
+# =========================
+.DS_Store
+Thumbs.db
+
+# =========================
+# Environment / secrets
+# =========================
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# IntelliJ IDEA
+# =========================
+.idea/
+*.iml
+out/
+
+# =========================
+# VS Code
+# =========================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+# =========================
+# Java / Maven / Spring Boot
+# =========================
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# Keep Maven wrapper scripts and config
+!backend/.mvn/
+!backend/mvnw
+!backend/mvnw.cmd
+
+# Spring Boot local files
+backend/.classpath
+backend/.project
+backend/.settings/
+
+# =========================
+# Node / Angular
+# =========================
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/coverage/
+frontend/.sass-cache/
+frontend/.cache/
+
+# =========================
+# Build artifacts (generic)
+# =========================
+build/
+dist/
+tmp/
+temp/
+
+# =========================
+# Test artifacts
+# =========================
+coverage/
+reports/
+
+# =========================
+# Docker / local volumes
+# =========================
+postgres_data/
+
+# =========================
+# Misc
+# =========================
+*.swp
+*.swo

@@ -5,39 +5,39 @@
 
 .auth-shell {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(23rem, 0.72fr);
-  gap: clamp(2rem, 6vw, 4.5rem);
+  grid-template-columns: minmax(0, 0.9fr) minmax(22rem, 0.68fr);
+  gap: clamp(1.75rem, 5vw, 3.75rem);
   align-items: center;
 }
 
 .auth-copy {
   display: grid;
-  gap: 1.2rem;
+  gap: 1rem;
 }
 
 .auth-copy h1 {
-  max-width: 34rem;
+  max-width: 32rem;
   margin: 0;
   color: var(--text-primary);
-  font-size: clamp(2.4rem, 5vw, 4.25rem);
+  font-size: clamp(2.25rem, 4.6vw, 3.8rem);
   font-weight: 800;
-  line-height: 1.02;
+  line-height: 1.03;
   letter-spacing: -0.055em;
 }
 
 .auth-copy p:not(.eyebrow) {
-  max-width: 34rem;
+  max-width: 31rem;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 1rem;
-  line-height: 1.7;
+  font-size: 0.98rem;
+  line-height: 1.65;
 }
 
 .auth-proof {
   display: grid;
   gap: 0.35rem;
-  max-width: 28rem;
-  padding: 1rem;
+  max-width: 26rem;
+  padding: 0.9rem;
 }
 
 .auth-proof strong {
@@ -52,29 +52,33 @@
 
 .auth-card {
   display: grid;
-  gap: 1rem;
-  padding: clamp(1.25rem, 3vw, 1.75rem);
+  gap: 0.9rem;
+  padding: clamp(1.15rem, 2.5vw, 1.55rem);
 }
 
 .auth-card h2 {
-  margin: 0.25rem 0 0;
+  margin: 0.2rem 0 0;
   color: var(--text-primary);
-  font-size: 1.65rem;
+  font-size: 1.48rem;
   font-weight: 800;
   letter-spacing: -0.035em;
 }
 
-.auth-card div > p:not(.eyebrow) {
-  margin: 0.35rem 0 0;
+.auth-card-header p:not(.eyebrow) {
+  margin: 0.25rem 0 0;
   color: var(--text-secondary);
-  font-size: 0.94rem;
-  line-height: 1.55;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.auth-card .primary-button {
+  margin-top: 0.1rem;
 }
 
 .auth-switch {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   text-align: center;
 }
 
@@ -95,5 +99,11 @@
 
   .auth-copy {
     gap: 1rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-card {
+    padding: 1rem;
   }
 }

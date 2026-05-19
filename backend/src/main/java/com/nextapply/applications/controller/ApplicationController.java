@@ -1,5 +1,6 @@
 package com.nextapply.applications.controller;
 
+import com.nextapply.applications.dto.ApplicationActionResponse;
 import com.nextapply.applications.dto.ApplicationDetailResponse;
 import com.nextapply.applications.dto.ApplicationRecommendationResponse;
 import com.nextapply.applications.dto.ApplicationStatusHistoryResponse;
@@ -8,6 +9,7 @@ import com.nextapply.applications.dto.ChangeApplicationStatusRequest;
 import com.nextapply.applications.dto.CreateApplicationRequest;
 import com.nextapply.applications.dto.UpdateApplicationRequest;
 import com.nextapply.applications.service.ApplicationService;
+import com.nextapply.applications.service.action.ActionQueryService;
 import com.nextapply.applications.service.recommendation.RecommendationQueryService;
 import com.nextapply.users.entity.User;
 import jakarta.validation.Valid;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final ActionQueryService actionQueryService;
     private final RecommendationQueryService recommendationQueryService;
 
     @PostMapping
@@ -100,6 +103,14 @@ public class ApplicationController {
             @PathVariable UUID id
     ) {
         return applicationService.listStatusHistory(currentUser, id);
+    }
+
+    @GetMapping("/{id}/actions")
+    public List<ApplicationActionResponse> listActions(
+            @AuthenticationPrincipal User currentUser,
+            @PathVariable UUID id
+    ) {
+        return actionQueryService.getApplicationActions(currentUser, id);
     }
 
     @GetMapping("/{id}/recommendation")

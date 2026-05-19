@@ -56,6 +56,9 @@ public class ApplicationAction {
     @Column(name = "skipped_at")
     private Instant skippedAt;
 
+    @Column(name = "canceled_by_rule", nullable = false)
+    private boolean canceledByRule;
+
     @Column(name = "reasoning_summary", columnDefinition = "TEXT")
     private String reasoningSummary;
 

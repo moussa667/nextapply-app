@@ -83,6 +83,7 @@ public class ApplicationActionGeneratorService {
                 .forEach(action -> {
                     action.setStatus(ApplicationActionStatus.CANCELED);
                     action.setCanceledAt(now);
+                    action.setCanceledByRule(true);
                     action.setReasoningSummary("Canceled because recommendation is blocked: " + blockingReason);
                 });
     }

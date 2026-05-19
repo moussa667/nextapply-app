@@ -1,9 +1,9 @@
 <main class="app-page profile-page">
-  <section class="profile-shell">
+  <section class="profile-shell page-stack">
     <app-page-header
       eyebrow="Compte"
       title="Profil utilisateur"
-      description="Informations de session et identité du compte connecté."
+      description="Identité, accès et métadonnées du compte actuellement connecté."
     />
 
     @if (loading()) {
@@ -17,13 +17,37 @@
     } @else if (user(); as currentUser) {
       <section class="profile-grid">
         <article class="panel identity-card">
-          <div class="avatar" aria-hidden="true">
-            {{ currentUser.firstName.charAt(0) }}{{ currentUser.lastName.charAt(0) }}
+          <div class="identity-main">
+            <div class="avatar" aria-hidden="true">
+              {{ currentUser.firstName.charAt(0) }}{{ currentUser.lastName.charAt(0) }}
+            </div>
+            <div class="identity-copy">
+              <p class="eyebrow">Utilisateur courant</p>
+              <h2>{{ currentUser.firstName }} {{ currentUser.lastName }}</h2>
+              <p>{{ currentUser.email }}</p>
+            </div>
           </div>
-          <div>
-            <p class="eyebrow">Utilisateur courant</p>
-            <h2>{{ currentUser.firstName }} {{ currentUser.lastName }}</h2>
-            <p>{{ currentUser.email }}</p>
+
+          <dl class="identity-meta">
+            <div>
+              <dt>Statut</dt>
+              <dd>Session active</dd>
+            </div>
+            <div>
+              <dt>Type de compte</dt>
+              <dd>Candidat</dd>
+            </div>
+            @if (currentUser.createdAt) {
+              <div class="identity-meta-wide">
+                <dt>Créé le</dt>
+                <dd>{{ currentUser.createdAt | date: 'mediumDate' }}</dd>
+              </div>
+            }
+          </dl>
+
+          <div class="session-note">
+            <strong>Accès sécurisé</strong>
+            <span>Ton profil est chargé depuis la session authentifiée courante.</span>
           </div>
         </article>
 
@@ -31,19 +55,28 @@
           <header>
             <p class="eyebrow">Informations</p>
             <h3>Détails du compte</h3>
+            <p>Données minimales utilisées par NextApply pour rattacher tes candidatures à ton espace.</p>
           </header>
-          <dl>
+          <dl class="details-list">
             <div>
-              <dt>ID utilisateur</dt>
-              <dd>{{ currentUser.id }}</dd>
+              <dt>Prénom</dt>
+              <dd>{{ currentUser.firstName }}</dd>
+            </div>
+            <div>
+              <dt>Nom</dt>
+              <dd>{{ currentUser.lastName }}</dd>
             </div>
             <div>
               <dt>Email</dt>
               <dd>{{ currentUser.email }}</dd>
             </div>
+            <div>
+              <dt>ID utilisateur</dt>
+              <dd>{{ currentUser.id }}</dd>
+            </div>
             @if (currentUser.createdAt) {
               <div>
-                <dt>Créé le</dt>
+                <dt>Date de création</dt>
                 <dd>{{ currentUser.createdAt | date: 'medium' }}</dd>
               </div>
             }

@@ -7,6 +7,7 @@ import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationContact;
 import com.nextapply.applications.repository.ApplicationContactRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
+import com.nextapply.applications.service.action.ActionSyncService;
 import com.nextapply.users.entity.User;
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +23,7 @@ public class ApplicationContactService {
 
     private final ApplicationRepository applicationRepository;
     private final ApplicationContactRepository contactRepository;
+    private final ActionSyncService actionSyncService;
 
     @Transactional
     public ApplicationContactResponse create(
@@ -40,6 +42,7 @@ public class ApplicationContactService {
         }
 
         ApplicationContact savedContact = contactRepository.saveAndFlush(contact);
+        actionSyncService.syncApplication(application);
         return ApplicationContactResponse.from(savedContact);
     }
 
@@ -66,13 +69,17 @@ public class ApplicationContactService {
         }
 
         ApplicationContact savedContact = contactRepository.saveAndFlush(contact);
+        actionSyncService.syncApplication(savedContact.getApplication());
         return ApplicationContactResponse.from(savedContact);
     }
 
     @Transactional
     public void delete(User currentUser, UUID contactId) {
         ApplicationContact contact = findOwnedContact(contactId, currentUser);
+        Application application = contact.getApplication();
         contactRepository.delete(contact);
+        contactRepository.flush();
+        actionSyncService.syncApplication(application);
     }
 
     private Application findOwnedApplication(UUID applicationId, User currentUser) {

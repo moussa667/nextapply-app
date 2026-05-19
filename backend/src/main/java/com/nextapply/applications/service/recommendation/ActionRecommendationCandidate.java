@@ -5,7 +5,7 @@ import com.nextapply.applications.enums.ApplicationActionChannel;
 import com.nextapply.applications.enums.ApplicationActionType;
 import java.time.LocalDate;
 
-record ActionRecommendationCandidate(
+public record ActionRecommendationCandidate(
         ApplicationActionType actionType,
         LocalDate recommendedFor,
         ApplicationActionChannel channel,

@@ -1,33 +1,44 @@
 <main class="app-page applications-page">
-  <section class="applications-shell">
+  <section class="applications-shell page-stack">
     <app-page-header
       eyebrow="Pipeline"
       title="Candidatures"
-      description="Suivi opérationnel de tes opportunités, statuts, dates et actions rapides."
+      description="Une vue claire pour piloter tes opportunités, suivre les statuts et garder le pipeline lisible."
     >
       <a class="primary-button" routerLink="/applications/new">Nouvelle candidature</a>
       <button class="quiet-button" type="button" (click)="loadApplications()">Rafraîchir</button>
     </app-page-header>
 
-    <section class="metrics-grid">
+    <section class="metrics-grid" aria-label="Indicateurs des candidatures">
       <app-stat-card
-        label="Vue courante"
+        class="metric-card metric-card--primary"
+        label="Vue affichée"
         [value]="applications().length"
         [helper]="archivedView() ? 'candidatures archivées' : 'candidatures actives'"
       />
-      <app-stat-card label="En process" [value]="interviewCount()" helper="entretiens ou tests" />
       <app-stat-card
-        label="Filtre"
-        [value]="archivedView() ? archivedCount() : activeCount()"
-        [helper]="archivedView() ? 'archives affichées' : 'dossiers ouverts'"
+        class="metric-card"
+        label="En cours"
+        [value]="interviewCount()"
+        helper="entretiens ou tests"
+      />
+      <app-stat-card
+        class="metric-card"
+        label="Résultats"
+        [value]="visibleApplications().length"
+        [helper]="searchTerm() ? 'après recherche' : 'sans recherche active'"
       />
     </section>
 
     <section class="panel workspace-card">
       <div class="toolbar">
-        <div>
-          <p class="eyebrow">Liste</p>
+        <div class="toolbar-copy">
+          <p class="eyebrow">{{ archivedView() ? 'Archives' : 'Pipeline actif' }}</p>
           <h2>{{ archivedView() ? 'Archives' : 'Candidatures actives' }}</h2>
+          <p>
+            {{ visibleApplications().length }}
+            {{ visibleApplications().length > 1 ? 'candidatures affichées' : 'candidature affichée' }}
+          </p>
         </div>
 
         <div class="toolbar-controls">
@@ -45,6 +56,7 @@
             <button
               type="button"
               [class.active]="!archivedView()"
+              [attr.aria-pressed]="!archivedView()"
               (click)="setArchivedView(false)"
             >
               Actives
@@ -52,6 +64,7 @@
             <button
               type="button"
               [class.active]="archivedView()"
+              [attr.aria-pressed]="archivedView()"
               (click)="setArchivedView(true)"
             >
               Archivées
@@ -73,19 +86,37 @@
           <p>Chargement des candidatures...</p>
         </div>
       } @else if (visibleApplications().length === 0) {
-        <app-empty-state
-          [eyebrow]="archivedView() ? 'Archives' : 'Aucun résultat'"
-          [title]="archivedView() ? 'Aucune candidature archivée.' : 'Ton tracker est prêt.'"
-          [description]="
-            archivedView()
-              ? 'Repasse en vue active ou archive une candidature pour la retrouver ici.'
-              : 'Crée ta première candidature pour commencer à suivre ton pipeline.'
-          "
-        >
-          @if (!archivedView()) {
-            <a class="primary-button" routerLink="/applications/new">Créer une candidature</a>
-          }
-        </app-empty-state>
+        @if (archivedView()) {
+          <app-empty-state
+            class="archives-empty"
+            eyebrow="Archives"
+            [title]="searchTerm() ? 'Aucune archive ne correspond.' : 'Aucune candidature archivée.'"
+            [description]="
+              searchTerm()
+                ? 'Ajuste ta recherche ou repasse sur les candidatures actives.'
+                : 'Les candidatures archivées resteront disponibles ici sans encombrer ton pipeline actif.'
+            "
+          >
+            <button class="quiet-button" type="button" (click)="setArchivedView(false)">
+              Voir les candidatures actives
+            </button>
+          </app-empty-state>
+        } @else {
+          <app-empty-state
+            class="tracker-empty"
+            [eyebrow]="searchTerm() ? 'Recherche' : 'Pipeline'"
+            [title]="searchTerm() ? 'Aucun résultat pour cette recherche.' : 'Ton tracker est prêt.'"
+            [description]="
+              searchTerm()
+                ? 'Essaie avec une entreprise, un poste, un canal ou une localisation différente.'
+                : 'Crée ta première candidature pour commencer à suivre ton pipeline.'
+            "
+          >
+            @if (!searchTerm()) {
+              <a class="primary-button" routerLink="/applications/new">Créer une candidature</a>
+            }
+          </app-empty-state>
+        }
       } @else {
         <div class="applications-table" role="table" aria-label="Liste des candidatures">
           <div class="table-row table-head" role="row">
@@ -98,7 +129,7 @@
 
           @for (application of visibleApplications(); track application.id) {
             <article class="table-row application-row" role="row">
-              <div class="company-cell">
+              <div class="company-cell" role="cell">
                 <strong>{{ application.companyName }}</strong>
                 <span>{{ application.jobTitle }}</span>
                 @if (application.location) {
@@ -106,21 +137,25 @@
                 }
               </div>
 
-              <div>
+              <div class="status-cell" role="cell">
+                <span class="cell-label">Statut</span>
                 <app-application-status-badge [status]="application.currentStatus" />
               </div>
 
-              <div class="muted-cell">
-                {{ application.applicationDate | date: 'mediumDate' }}
+              <div class="muted-cell" role="cell">
+                <span class="cell-label">Date</span>
+                <span>{{ application.applicationDate | date: 'mediumDate' }}</span>
               </div>
 
-              <div class="muted-cell">
-                {{ application.channel || 'Non renseigné' }}
+              <div class="muted-cell" role="cell">
+                <span class="cell-label">Canal</span>
+                <span [class.is-empty]="!application.channel">{{ application.channel || 'Non renseigné' }}</span>
               </div>
 
-              <div class="row-actions">
+              <div class="row-actions" role="cell">
+                <span class="cell-label">Actions</span>
                 <a class="quiet-button compact" [routerLink]="['/applications', application.id]">
-                  Détail
+                  Voir
                 </a>
                 <button
                   class="ghost-button compact"

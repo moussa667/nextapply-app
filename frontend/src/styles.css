@@ -73,6 +73,7 @@ body {
     radial-gradient(circle at top left, rgba(29, 78, 216, 0.06), transparent 24rem),
     linear-gradient(180deg, #fbfdff 0%, var(--bg-app) 28rem);
   font-size: 16px;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -96,12 +97,23 @@ textarea {
   outline-color: var(--primary);
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgba(29, 78, 216, 0.18);
+  outline-offset: 2px;
+}
+
 .app-page {
   min-height: 100dvh;
+  overflow-x: clip;
   padding: var(--space-page-y) var(--space-page-x) clamp(2rem, 4vw, 3rem);
 }
 
 .auth-shell,
+.actions-shell,
 .profile-shell,
 .applications-shell,
 .detail-shell,
@@ -355,6 +367,334 @@ textarea {
   color: var(--warning);
 }
 
+.detail-shell {
+  gap: clamp(0.85rem, 1.6vw, 1.2rem);
+}
+
+.detail-flow {
+  display: grid;
+  gap: clamp(0.85rem, 1.5vw, 1.1rem);
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(19.5rem, 0.4fr);
+  column-gap: clamp(0.9rem, 1.6vw, 1.2rem);
+  row-gap: clamp(0.8rem, 1.4vw, 1rem);
+  align-items: start;
+}
+
+.detail-layout > .info-card {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.detail-layout > .actions-stack {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.detail-secondary-card {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+}
+
+.detail-secondary-card::before {
+  position: absolute;
+  top: -0.55rem;
+  left: 1.4rem;
+  right: 1.4rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
+  content: '';
+}
+
+.flow-block--secondary {
+  position: relative;
+  scroll-margin-top: calc(var(--control-height) + var(--shell-offset) + 1rem);
+}
+
+.flow-block--secondary::before {
+  position: absolute;
+  top: -0.85rem;
+  left: 1.35rem;
+  width: 1px;
+  height: 0.85rem;
+  background: var(--border-subtle);
+  content: '';
+}
+
+.recommendation-card {
+  border-color: rgba(29, 78, 216, 0.16);
+  background:
+    linear-gradient(135deg, rgba(29, 78, 216, 0.08), transparent 58%),
+    var(--bg-surface);
+}
+
+.recommendation-card--blocked {
+  border-color: rgba(220, 38, 38, 0.18);
+  background:
+    linear-gradient(135deg, rgba(220, 38, 38, 0.07), transparent 58%),
+    var(--bg-surface);
+}
+
+.recommendation-state {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 0.9rem;
+}
+
+.recommendation-state span {
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.recommendation-state strong {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+}
+
+.recommendation-state.blocked span,
+.recommendation-state.blocked strong {
+  color: var(--danger);
+}
+
+.recommendation-state.quiet span {
+  color: var(--text-tertiary);
+}
+
+.recommendation-meta,
+.contact-methods {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.recommendation-meta,
+.contact-methods {
+  grid-template-columns: 1fr 1fr;
+}
+
+.recommendation-meta div,
+.contact-methods div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.recommendation-meta dt,
+.contact-methods dt {
+  color: var(--text-tertiary);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.recommendation-meta dd,
+.contact-methods dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.reasoning-copy,
+.state-copy {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.contacts-card {
+  padding: var(--space-card);
+}
+
+.contacts-toolbar,
+.contact-card-header,
+.contact-form-actions,
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.contacts-toolbar,
+.contact-card-header {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.contacts-toolbar p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.contact-form {
+  display: grid;
+  gap: 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-muted);
+  padding: 1rem;
+}
+
+.contact-form-grid,
+.contacts-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.contact-form-grid,
+.contacts-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contact-form-wide {
+  grid-column: 1 / -1;
+}
+
+.checkbox-field {
+  display: flex;
+  gap: 0.55rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.contact-card,
+.contacts-empty {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  padding: 1rem;
+}
+
+.contact-card {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.contact-card--primary {
+  border-color: rgba(29, 78, 216, 0.18);
+  background: linear-gradient(180deg, var(--bg-surface), var(--primary-soft));
+}
+
+.contact-card-header strong,
+.contacts-empty strong {
+  color: var(--text-primary);
+}
+
+.contact-card-header span,
+.contacts-empty p,
+.contact-note {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.contact-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.contact-methods a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.contact-actions {
+  justify-content: flex-end;
+}
+
+.linked-actions-card {
+  padding: var(--space-card);
+}
+
+.linked-actions-summary {
+  margin: 0 0 0.15rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.linked-actions-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.linked-action-item,
+.linked-actions-empty {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  padding: 0.95rem;
+}
+
+.linked-action-item {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.linked-action-item--resolved {
+  background: var(--bg-muted);
+}
+
+.linked-action-head,
+.linked-action-controls,
+.linked-action-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.linked-action-head {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.linked-action-head strong,
+.linked-actions-empty strong {
+  color: var(--text-primary);
+  display: block;
+}
+
+.linked-action-head span,
+.linked-actions-empty p {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  margin: 0.2rem 0 0;
+}
+
+.linked-action-meta {
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.linked-action-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.linked-action-meta span:not(:last-child)::after {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  content: '';
+}
+
+.linked-action-controls {
+  justify-content: flex-end;
+}
+
 @media (max-width: 760px) {
   .app-page {
     min-height: 100dvh;
@@ -365,5 +705,33 @@ textarea {
   .danger-button,
   .ghost-button {
     width: 100%;
+  }
+
+  .contact-form-grid,
+  .contact-methods,
+  .contacts-list,
+  .recommendation-meta,
+  .detail-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-layout > .actions-stack,
+  .detail-secondary-card {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .detail-secondary-card::before {
+    display: none;
+  }
+
+  .contact-form-actions,
+  .contact-actions,
+  .linked-action-controls {
+    flex-direction: column;
+  }
+
+  .linked-action-head {
+    flex-direction: column;
   }
 }
