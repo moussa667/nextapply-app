@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -25,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final UserActivityService userActivityService;
 
     @Override
     protected void doFilterInternal(
@@ -57,7 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             UUID userId = UUID.fromString(jwtService.extractSubject(token));
             userRepository.findById(userId)
-                    .filter(User::isActive)
+                    .filter(User::canAuthenticate)
                     .ifPresent(user -> setAuthentication(user, request));
         } catch (RuntimeException exception) {
             SecurityContextHolder.clearContext();
@@ -68,9 +70,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 user,
                 null,
-                List.of()
+                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
         );
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);
+        userActivityService.touchLastSeen(user.getId());
     }
 }

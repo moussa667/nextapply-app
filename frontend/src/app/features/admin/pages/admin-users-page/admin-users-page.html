@@ -1,0 +1,283 @@
+<section class="admin-view">
+  <app-page-header
+    [eyebrow]="'admin.users.eyebrow' | translate"
+    [title]="'admin.users.title' | translate"
+    [description]="'admin.users.description' | translate"
+  >
+    <a class="quiet-button" routerLink="/admin/dashboard">
+      <i class="pi pi-chart-line" aria-hidden="true"></i>
+      {{ 'admin.users.openDashboard' | translate }}
+    </a>
+    <a class="quiet-button" routerLink="/admin/emails">
+      <i class="pi pi-send" aria-hidden="true"></i>
+      {{ 'admin.users.openEmails' | translate }}
+    </a>
+    <button
+      class="primary-button"
+      type="button"
+      [disabled]="loading() || refreshing()"
+      (click)="loadUsers()"
+    >
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+      {{ (loading() || refreshing() ? 'admin.common.refreshing' : 'admin.common.refresh') | translate }}
+    </button>
+  </app-page-header>
+
+  <section class="admin-metrics" [attr.aria-label]="'admin.users.title' | translate">
+    <app-stat-card
+      class="metric-card metric-card--primary"
+      [label]="'admin.users.stats.total' | translate"
+      [value]="usersResponse()?.totalElements ?? 0"
+      [helper]="'admin.users.stats.totalHelper' | translate"
+    />
+    <app-stat-card
+      class="metric-card"
+      [label]="'admin.users.stats.visible' | translate"
+      [value]="users().length"
+      [helper]="'admin.users.stats.visibleHelper' | translate"
+    />
+    <app-stat-card
+      class="metric-card metric-card--info"
+      [label]="'admin.users.stats.verified' | translate"
+      [value]="verifiedCount()"
+      [helper]="'admin.users.stats.verifiedHelper' | translate"
+    />
+    <app-stat-card
+      class="metric-card metric-card--warning"
+      [label]="'admin.users.stats.suspended' | translate"
+      [value]="suspendedCount()"
+      [helper]="'admin.users.stats.suspendedHelper' | translate"
+    />
+  </section>
+
+  <section class="panel admin-surface">
+    <div class="admin-toolbar">
+      <div class="admin-toolbar-copy">
+        <p class="eyebrow">{{ 'admin.users.filters.eyebrow' | translate }}</p>
+        <h2>{{ 'admin.users.filters.title' | translate }}</h2>
+        <p>{{ 'admin.users.filters.description' | translate }}</p>
+      </div>
+
+      <div class="admin-toolbar-controls">
+        <label class="admin-field admin-field--wide">
+          <span>{{ 'admin.users.filters.search' | translate }}</span>
+          <input
+            type="search"
+            [placeholder]="'admin.users.filters.searchPlaceholder' | translate"
+            [value]="searchTerm()"
+            (input)="updateSearch($event)"
+          />
+        </label>
+
+        <div class="admin-filters">
+          <label class="admin-field">
+            <span>{{ 'admin.users.filters.role' | translate }}</span>
+            <select [value]="roleFilter()" (change)="updateRoleFilter($event)">
+              <option value="ALL">{{ 'admin.users.filters.roleAll' | translate }}</option>
+              @for (role of roleOptions; track role.value) {
+                <option [value]="role.value">{{ role.labelKey | translate }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="admin-field">
+            <span>{{ 'admin.users.filters.verification' | translate }}</span>
+            <select [value]="verificationFilter()" (change)="updateVerificationFilter($event)">
+              <option value="ALL">{{ 'admin.users.filters.verificationAll' | translate }}</option>
+              <option value="VERIFIED">{{ 'admin.users.verified' | translate }}</option>
+              <option value="UNVERIFIED">{{ 'admin.users.unverified' | translate }}</option>
+            </select>
+          </label>
+
+          <label class="admin-field">
+            <span>{{ 'admin.users.filters.state' | translate }}</span>
+            <select [value]="accountStateFilter()" (change)="updateAccountStateFilter($event)">
+              <option value="ALL">{{ 'admin.users.filters.stateAll' | translate }}</option>
+              <option value="ACTIVE">{{ 'admin.users.active' | translate }}</option>
+              <option value="SUSPENDED">{{ 'admin.users.suspended' | translate }}</option>
+            </select>
+          </label>
+
+          <label class="admin-field">
+            <span>{{ 'admin.users.filters.sort' | translate }}</span>
+            <select [value]="sort()" (change)="updateSort($event)">
+              @for (option of sortOptions; track option.value) {
+                <option [value]="option.value">{{ option.labelKey | translate }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="admin-field">
+            <span>{{ 'admin.users.filters.pageSize' | translate }}</span>
+            <select [value]="size()" (change)="updateSize($event)">
+              <option value="10">10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+
+          <button
+            class="ghost-button compact"
+            type="button"
+            [disabled]="!hasActiveFilters()"
+            (click)="resetFilters()"
+          >
+            {{ 'admin.users.filters.reset' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (successMessage()) {
+      <p class="form-success">{{ successMessage() }}</p>
+    }
+
+    @if (errorMessage()) {
+      <p class="form-error">{{ errorMessage() }}</p>
+    }
+
+    @if (loading() && !hasLoadedOnce()) {
+      <div class="admin-state">
+        <p>{{ 'admin.users.loading' | translate }}</p>
+      </div>
+    } @else if (errorMessage() && !hasLoadedOnce()) {
+      <div class="admin-state admin-state--error">
+        <p>{{ errorMessage() }}</p>
+        <div class="admin-inline-actions">
+          <button class="primary-button compact" type="button" (click)="loadUsers()">
+            {{ 'admin.common.retry' | translate }}
+          </button>
+        </div>
+      </div>
+    } @else if (users().length === 0) {
+      <app-empty-state
+        [eyebrow]="'admin.users.empty.eyebrow' | translate"
+        [title]="'admin.users.empty.title' | translate"
+        [description]="'admin.users.empty.description' | translate"
+      >
+        <button class="quiet-button" type="button" (click)="resetFilters()">
+          {{ 'admin.users.filters.reset' | translate }}
+        </button>
+      </app-empty-state>
+    } @else {
+      <div class="admin-table" role="table" [attr.aria-label]="'admin.users.title' | translate">
+        <div class="admin-table-head" role="row">
+          <span>{{ 'admin.users.table.user' | translate }}</span>
+          <span>{{ 'admin.users.table.status' | translate }}</span>
+          <span>{{ 'admin.users.table.activity' | translate }}</span>
+          <span>{{ 'admin.users.table.usage' | translate }}</span>
+          <span>{{ 'admin.users.table.actions' | translate }}</span>
+        </div>
+
+        @for (user of users(); track user.id) {
+          <article class="admin-table-row" role="row">
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.users.table.user' | translate }}</span>
+              <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+              <p>{{ user.email }}</p>
+              <div class="admin-compact-meta">
+                <span>{{ 'admin.users.table.joined' | translate }} {{ user.createdAt | date: 'mediumDate' }}</span>
+              </div>
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.users.table.status' | translate }}</span>
+              <div class="admin-badges">
+                <app-badge [tone]="roleTone(user.role)">{{ roleLabelKey(user.role) | translate }}</app-badge>
+                <app-badge [tone]="verificationTone(user.emailVerified)">
+                  {{ (user.emailVerified ? 'admin.users.verified' : 'admin.users.unverified') | translate }}
+                </app-badge>
+                <app-badge [tone]="statusTone(user.suspended)">
+                  {{ (user.suspended ? 'admin.users.suspended' : 'admin.users.active') | translate }}
+                </app-badge>
+              </div>
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.users.table.activity' | translate }}</span>
+              <div class="admin-compact-meta">
+                <span>
+                  {{ 'admin.users.table.lastLogin' | translate }}
+                  {{ user.lastLoginAt ? (user.lastLoginAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}
+                </span>
+                <span>
+                  {{ 'admin.users.table.lastSeen' | translate }}
+                  {{ user.lastSeenAt ? (user.lastSeenAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.users.table.usage' | translate }}</span>
+              <div class="admin-compact-meta">
+                <span>{{ 'admin.users.table.applications' | translate: { count: user.applicationCount } }}</span>
+                <span>{{ 'admin.users.table.actionsCount' | translate: { count: user.actionCount } }}</span>
+              </div>
+            </div>
+
+            <div class="admin-row-actions" role="cell">
+              <span class="admin-cell-label">{{ 'admin.users.table.actions' | translate }}</span>
+              <a class="quiet-button compact" [routerLink]="['/admin/users', user.id]">
+                {{ 'admin.users.actions.open' | translate }}
+              </a>
+              <button
+                class="ghost-button compact"
+                type="button"
+                [disabled]="isBusy('status:' + user.id)"
+                (click)="toggleSuspension(user)"
+              >
+                {{
+                  (isBusy('status:' + user.id)
+                    ? 'admin.common.processing'
+                    : (user.suspended ? 'admin.users.actions.reactivate' : 'admin.users.actions.suspend')) | translate
+                }}
+              </button>
+              @if (!user.emailVerified) {
+                <button
+                  class="ghost-button compact"
+                  type="button"
+                  [disabled]="isBusy('verify:' + user.id)"
+                  (click)="resendVerification(user)"
+                >
+                  {{
+                    (isBusy('verify:' + user.id)
+                      ? 'admin.common.processing'
+                      : 'admin.users.actions.resendVerification') | translate
+                  }}
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      <div class="admin-pagination">
+        <p class="admin-pagination-copy">
+          {{ 'admin.users.pagination.summary' | translate: { start: pageStart(), end: pageEnd(), total: usersResponse()?.totalElements ?? 0 } }}
+        </p>
+
+        <div class="admin-inline-actions">
+          <button
+            class="ghost-button compact"
+            type="button"
+            [disabled]="!hasPreviousPage()"
+            (click)="goToPage((usersResponse()?.page ?? 0) - 1)"
+          >
+            {{ 'admin.users.pagination.previous' | translate }}
+          </button>
+          <span>
+            {{ 'admin.users.pagination.page' | translate: { page: (usersResponse()?.page ?? 0) + 1, totalPages: usersResponse()?.totalPages ?? 1 } }}
+          </span>
+          <button
+            class="ghost-button compact"
+            type="button"
+            [disabled]="!hasNextPage()"
+            (click)="goToPage((usersResponse()?.page ?? 0) + 1)"
+          >
+            {{ 'admin.users.pagination.next' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</section>

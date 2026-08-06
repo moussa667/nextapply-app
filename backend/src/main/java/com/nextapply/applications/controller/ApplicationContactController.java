@@ -1,6 +1,7 @@
 package com.nextapply.applications.controller;
 
 import com.nextapply.applications.dto.ApplicationContactResponse;
+import com.nextapply.applications.dto.ApplicationContactSuggestionResponse;
 import com.nextapply.applications.dto.CreateApplicationContactRequest;
 import com.nextapply.applications.dto.UpdateApplicationContactRequest;
 import com.nextapply.applications.service.ApplicationContactService;
@@ -42,6 +43,14 @@ public class ApplicationContactController {
             @PathVariable UUID applicationId
     ) {
         return contactService.list(currentUser, applicationId);
+    }
+
+    @GetMapping("/api/v1/applications/{applicationId}/contact-suggestions")
+    public List<ApplicationContactSuggestionResponse> listCompanySuggestions(
+            @AuthenticationPrincipal User currentUser,
+            @PathVariable UUID applicationId
+    ) {
+        return contactService.listCompanySuggestions(currentUser, applicationId);
     }
 
     @PutMapping("/api/v1/contacts/{contactId}")

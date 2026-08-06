@@ -1,6 +1,7 @@
 :host {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: 0.85rem;
   gap: 1rem;
   align-items: center;
   width: min(var(--layout-width), 100%);
@@ -12,6 +13,24 @@
   padding: 0.6rem 0.75rem 0.6rem 1rem;
 }
 
+.topbar-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.theme-toggle {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.theme-toggle:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
 .app-nav {
   display: flex;
   justify-content: center;
@@ -20,9 +39,11 @@
 }
 
 .app-nav a,
-.session-chip button {
+.session-chip button,
+.reminder-button {
   display: inline-flex;
   align-items: center;
+  gap: 0.5rem;
   min-height: 2.3rem;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
@@ -38,10 +59,33 @@
   padding: 0 0.85rem;
 }
 
+.app-nav a i {
+  font-size: 0.9rem;
+}
+
 .app-nav a.active,
 .app-nav a:hover {
   background: var(--primary-soft);
   color: var(--primary);
+}
+
+.reminder-button {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.reminder-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--danger);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0 0.35rem;
 }
 
 .session-chip {
@@ -55,27 +99,182 @@
   padding: 0.25rem;
 }
 
-.session-chip span {
-  max-width: 12rem;
-  color: var(--text-primary);
-  font-size: 0.86rem;
-  font-weight: 700;
+.session-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  padding: 0.15rem 0.2rem 0.15rem 0.15rem;
+}
+
+.session-link:hover {
+  color: var(--primary);
+}
+
+.session-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  flex: 0 0 auto;
   overflow: hidden;
-  padding-left: 0.55rem;
+  border-radius: 0.9rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.session-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.session-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.session-copy span,
+.session-copy small {
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.session-copy span {
+  max-width: 11rem;
+  color: var(--text-primary);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.session-copy small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.session-copy small i {
+  font-size: 0.75rem;
+}
+
 .session-chip button {
-  border: 0;
+  border-color: transparent;
   background: var(--bg-surface);
   color: var(--text-secondary);
   cursor: pointer;
-  padding: 0 0.7rem;
 }
 
 .session-chip button:hover {
+  background: var(--danger-soft);
   color: var(--danger);
+}
+
+.reminders-panel {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.9rem;
+  padding: var(--space-card);
+}
+
+.reminders-header,
+.reminders-header-actions,
+.reminder-meta,
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.reminders-header {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.reminders-copy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.reminders-copy h2,
+.reminder-row strong,
+.reminders-empty strong {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.reminders-copy h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.reminders-copy p:not(.eyebrow),
+.reminder-row p,
+.reminders-empty p,
+.reminders-status {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.reminders-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reminder-row,
+.reminders-empty {
+  display: grid;
+  gap: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 0.95rem 1rem;
+}
+
+.reminder-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.reminder-main {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.reminder-meta {
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.reminder-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.reminder-meta span:not(:last-child)::after {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  content: '';
+}
+
+.reminder-actions {
+  justify-content: flex-end;
 }
 
 @media (max-width: 760px) {
@@ -89,11 +288,34 @@
     overflow-x: auto;
   }
 
+  .topbar-side {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .reminder-button,
   .session-chip {
+    width: 100%;
     justify-content: space-between;
   }
 
-  .session-chip span {
-    max-width: min(16rem, 58vw);
+  .reminder-row {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .reminder-actions {
+    justify-content: flex-start;
+  }
+
+  .session-copy span {
+    max-width: min(13rem, 52vw);
+  }
+}
+
+@media (max-width: 560px) {
+  .reminders-header-actions,
+  .reminder-actions {
+    flex-direction: column;
   }
 }

@@ -45,6 +45,9 @@ public class ApplicationContact {
     @Column(name = "linkedin_url", length = 2048)
     private String linkedinUrl;
 
+    @Column(length = 120)
+    private String city;
+
     @Column(name = "role_or_title", length = 150)
     private String roleOrTitle;
 

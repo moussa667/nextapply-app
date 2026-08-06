@@ -2,6 +2,7 @@ package com.nextapply.applications.repository;
 
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
+import com.nextapply.applications.entity.ApplicationContact;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.users.entity.User;
@@ -11,6 +12,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ApplicationActionRepository extends JpaRepository<ApplicationAction, UUID> {
 
@@ -52,6 +56,22 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             Collection<ApplicationActionStatus> statuses
     );
 
+    long countByApplication_User(User user);
+
+    long countByApplication_UserAndStatus(User user, ApplicationActionStatus status);
+
+    long countByStatusAndRecommendedForAndApplication_ArchivedFalse(
+            ApplicationActionStatus status,
+            LocalDate recommendedFor
+    );
+
+    long countByStatusAndRecommendedForBeforeAndApplication_ArchivedFalse(
+            ApplicationActionStatus status,
+            LocalDate recommendedFor
+    );
+
+    List<ApplicationAction> findTop10ByApplication_UserOrderByUpdatedAtDescCreatedAtDesc(User user);
+
     List<ApplicationAction> findAllByApplication_UserAndApplication_ArchivedFalseAndStatusAndRecommendedForOrderByCreatedAtAsc(
             User user,
             ApplicationActionStatus status,
@@ -63,4 +83,14 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             ApplicationActionStatus status,
             LocalDate recommendedFor
     );
+
+    void deleteAllByApplication_User(User user);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            update ApplicationAction action
+            set action.targetContact = null
+            where action.targetContact = :contact
+            """)
+    int clearTargetContact(@Param("contact") ApplicationContact contact);
 }

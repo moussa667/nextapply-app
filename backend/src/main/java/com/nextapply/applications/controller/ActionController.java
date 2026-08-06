@@ -1,5 +1,6 @@
 package com.nextapply.applications.controller;
 
+import com.nextapply.applications.dto.ActionsBoardResponse;
 import com.nextapply.applications.dto.ApplicationActionResponse;
 import com.nextapply.applications.dto.CancelActionRequest;
 import com.nextapply.applications.dto.CompleteActionRequest;
@@ -26,6 +27,11 @@ public class ActionController {
     private final ActionQueryService actionQueryService;
     private final ActionLifecycleService actionLifecycleService;
 
+    @GetMapping("/api/v1/actions/board")
+    public ActionsBoardResponse getActionsBoard(@AuthenticationPrincipal User currentUser) {
+        return actionQueryService.getActionsBoard(currentUser);
+    }
+
     @GetMapping("/api/v1/actions/today")
     public TodayActionsResponse getTodayActions(@AuthenticationPrincipal User currentUser) {
         return actionQueryService.getTodayActions(currentUser);
@@ -42,7 +48,7 @@ public class ActionController {
             @PathVariable UUID actionId,
             @Valid @RequestBody(required = false) CompleteActionRequest request
     ) {
-        return actionLifecycleService.markDone(currentUser, actionId, request == null ? null : request.note());
+        return actionLifecycleService.markDone(currentUser, actionId, request);
     }
 
     @PatchMapping("/api/v1/actions/{actionId}/skipped")

@@ -1,8 +1,12 @@
 package com.nextapply.applications.entity;
 
+import com.nextapply.applications.enums.ApplicationChannel;
 import com.nextapply.applications.enums.ApplicationStatus;
+import com.nextapply.profile.entity.CandidateCv;
+import com.nextapply.shared.persistence.StringListJsonConverter;
 import com.nextapply.users.entity.User;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -13,11 +17,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -47,11 +53,18 @@ public class Application {
     @Column(name = "application_date", nullable = false)
     private LocalDate applicationDate;
 
+    @Column(name = "application_time", nullable = false)
+    private LocalTime applicationTime;
+
     @Column(name = "effective_application_date", nullable = false)
     private LocalDate effectiveApplicationDate;
 
     @Column(length = 100)
     private String channel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "application_channel", length = 50)
+    private ApplicationChannel applicationChannel;
 
     @Column(length = 150)
     private String location;
@@ -65,12 +78,39 @@ public class Application {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
+    @Column(name = "job_description", columnDefinition = "TEXT")
+    private String jobDescription;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "selected_cv_id")
+    private CandidateCv selectedCv;
+
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(name = "required_skills", columnDefinition = "TEXT")
+    private List<String> requiredSkills = new ArrayList<>();
+
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(name = "relevant_skills", columnDefinition = "TEXT")
+    private List<String> relevantSkills = new ArrayList<>();
+
+    @Column(name = "fit_statement", columnDefinition = "TEXT")
+    private String fitStatement;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "current_status", nullable = false, length = 50)
     private ApplicationStatus currentStatus;
 
     @Column(name = "do_not_follow_up", nullable = false)
     private boolean doNotFollowUp;
+
+    @Column(name = "has_direct_contact", nullable = false)
+    private boolean hasDirectContact;
+
+    @Column(name = "recruiter_email_known", nullable = false)
+    private boolean recruiterEmailKnown;
+
+    @Column(name = "recruiter_linkedin_known", nullable = false)
+    private boolean recruiterLinkedinKnown;
 
     @Column(nullable = false)
     private boolean archived;
@@ -89,6 +129,9 @@ public class Application {
 
     @OneToMany(mappedBy = "application")
     private List<ApplicationAction> actions = new ArrayList<>();
+
+    @OneToOne(mappedBy = "application")
+    private ApplicationSkillAnalysis skillAnalysis;
 
     @PrePersist
     void onCreate() {

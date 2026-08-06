@@ -5,6 +5,7 @@ import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.repository.ApplicationActionRepository;
+import com.nextapply.applications.service.reminder.ActionReminderService;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 public class FutureActionCancellationService {
 
     private final ApplicationActionRepository actionRepository;
+    private final ActionReminderService actionReminderService;
 
     public void cancelPendingActions(Application application, String reason) {
         actionRepository.findAllByApplicationAndStatusOrderByRecommendedForAscCreatedAtAsc(
@@ -51,6 +53,7 @@ public class FutureActionCancellationService {
                 action.getReasoningSummary(),
                 "Canceled because action is no longer valid: " + reason
         ));
+        actionReminderService.cancelActiveReminders(action, reason);
     }
 
     private String appendNote(String existingSummary, String note) {

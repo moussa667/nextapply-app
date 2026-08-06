@@ -5,6 +5,7 @@ import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.repository.ApplicationActionRepository;
+import com.nextapply.applications.service.reminder.ActionReminderService;
 import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
 import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import java.util.List;
@@ -20,6 +21,7 @@ public class FollowUpContinuationService {
     private final ApplicationActionRepository actionRepository;
     private final FollowUpPolicyService followUpPolicyService;
     private final FutureActionCancellationService futureActionCancellationService;
+    private final ActionReminderService actionReminderService;
 
     @Transactional
     public Optional<ApplicationAction> ensureFollowUp2(Application application) {
@@ -54,6 +56,7 @@ public class FollowUpContinuationService {
         action.setCanceledByRule(false);
 
         ApplicationAction savedAction = actionRepository.saveAndFlush(action);
+        actionReminderService.syncRemindersForAction(savedAction);
         pendingActions.stream()
                 .skip(1)
                 .forEach(duplicate -> futureActionCancellationService.cancelPendingAction(

@@ -3,36 +3,89 @@
     <a class="brand-mark" routerLink="/">NextApply</a>
 
     <section class="panel verify-card">
-      @if (loading()) {
+      @if (loading() || view() === 'loading') {
         <div class="verify-state">
-          <p class="eyebrow">Vérification</p>
-          <h1>Vérification de l’email en cours</h1>
-          <p>Nous validons le lien reçu avant d’ouvrir complètement le compte.</p>
+          <p class="eyebrow">{{ 'auth.verify.loadingEyebrow' | translate }}</p>
+          <h1>{{ 'auth.verify.loadingTitle' | translate }}</h1>
+          <p>{{ 'auth.verify.loadingDescription' | translate }}</p>
         </div>
-      } @else if (successMessage()) {
+      } @else if (view() === 'success') {
         <div class="verify-state">
-          <p class="eyebrow">Succès</p>
-          <h1>Email vérifié</h1>
+          <p class="eyebrow">{{ 'auth.verify.successEyebrow' | translate }}</p>
+          <h1>{{ 'auth.verify.successTitle' | translate }}</h1>
           <p>{{ successMessage() }}</p>
         </div>
         <div class="verify-actions">
           @if (isAuthenticated()) {
-            <a class="primary-button" routerLink="/profile">Retour au compte</a>
+            <a class="primary-button" routerLink="/profile">{{ 'auth.verify.openProfile' | translate }}</a>
           } @else {
-            <a class="primary-button" routerLink="/login">Se connecter</a>
+            <a class="primary-button" routerLink="/login">{{ 'auth.verify.openLogin' | translate }}</a>
+          }
+        </div>
+      } @else if (view() === 'pending') {
+        <div class="verify-state">
+          <p class="eyebrow">{{ 'auth.verify.pendingEyebrow' | translate }}</p>
+          <h1>{{ 'auth.verify.pendingTitle' | translate }}</h1>
+          <p>{{ 'auth.verify.pendingDescription' | translate }}</p>
+        </div>
+
+        @if (user(); as currentUser) {
+          <div class="verify-detail">
+            <strong>{{ 'auth.verify.pendingAddressLabel' | translate }}</strong>
+            <span>{{ currentUser.email }}</span>
+          </div>
+        }
+
+        <div class="verify-note">
+          <strong>{{ 'auth.verify.pendingReminderTitle' | translate }}</strong>
+          <p>{{ 'auth.verify.pendingReminderText' | translate }}</p>
+        </div>
+
+        @if (errorMessage()) {
+          <p class="form-error">{{ errorMessage() }}</p>
+        }
+
+        @if (infoMessage()) {
+          <p class="form-success">{{ infoMessage() }}</p>
+        }
+
+        <div class="verify-actions">
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="resendingVerification()"
+            (click)="resendVerificationEmail()"
+          >
+            <i class="pi pi-envelope" aria-hidden="true"></i>
+            {{ (resendingVerification() ? 'auth.verify.resending' : 'auth.verify.resend') | translate }}
+          </button>
+          <a class="quiet-button" routerLink="/settings">{{ 'auth.verify.openSettings' | translate }}</a>
+          <a class="ghost-button" routerLink="/profile">{{ 'auth.verify.openProfile' | translate }}</a>
+        </div>
+      } @else if (view() === 'alreadyVerified') {
+        <div class="verify-state">
+          <p class="eyebrow">{{ 'auth.verify.alreadyVerifiedEyebrow' | translate }}</p>
+          <h1>{{ 'auth.verify.alreadyVerifiedTitle' | translate }}</h1>
+          <p>{{ infoMessage() }}</p>
+        </div>
+        <div class="verify-actions">
+          @if (isAuthenticated()) {
+            <a class="primary-button" routerLink="/profile">{{ 'auth.verify.openProfile' | translate }}</a>
+          } @else {
+            <a class="primary-button" routerLink="/login">{{ 'auth.verify.openLogin' | translate }}</a>
           }
         </div>
       } @else {
         <div class="verify-state">
-          <p class="eyebrow">Lien invalide</p>
-          <h1>Vérification impossible</h1>
+          <p class="eyebrow">{{ 'auth.verify.errorEyebrow' | translate }}</p>
+          <h1>{{ 'auth.verify.errorTitle' | translate }}</h1>
           <p>{{ errorMessage() }}</p>
         </div>
         <div class="verify-actions">
           @if (isAuthenticated()) {
-            <a class="quiet-button" routerLink="/profile">Ouvrir le compte</a>
+            <a class="quiet-button" routerLink="/profile">{{ 'auth.verify.openProfile' | translate }}</a>
           } @else {
-            <a class="quiet-button" routerLink="/login">Retour à la connexion</a>
+            <a class="quiet-button" routerLink="/login">{{ 'auth.verify.backToLogin' | translate }}</a>
           }
         </div>
       }

@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.admin-compose-form,
+.admin-target-zone {
+  display: grid;
+  gap: 0.9rem;
+}

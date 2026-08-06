@@ -4,17 +4,29 @@ import { map, Observable } from 'rxjs';
 
 import { API_CONFIG } from '../config/api.config';
 import {
+  ActionsBoardResponse,
   ActionSummary,
+  ApplicationsQuery,
+  AnalyzeJobOfferRequest,
   ApplicationAction,
+  ApplicationActionPlan,
   ApplicationContact,
+  ApplicationContactSuggestion,
   ApplicationDetail,
+  ApplicationListSort,
   ApplicationRecommendation,
   ApplicationStatusHistory,
   ApplicationSummary,
+  InAppReminder,
+  InAppRemindersResponse,
+  JobOfferAnalysisResponse,
   ChangeApplicationStatusRequest,
+  CompleteActionRequest,
   CreateApplicationRequest,
+  DashboardSummary,
   OverdueActionsResponse,
   SaveApplicationContactRequest,
+  SuggestedMessageTemplatesResponse,
   TodayActionsResponse,
   UpdateApplicationRequest,
   UpdateActionStateRequest,
@@ -25,8 +37,24 @@ export class ApplicationsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_CONFIG.baseUrl}/applications`;
 
-  listApplications(archived = false): Observable<ApplicationSummary[]> {
-    const params = new HttpParams().set('archived', archived);
+  listApplications(query: ApplicationsQuery = {}): Observable<ApplicationSummary[]> {
+    let params = new HttpParams().set('archived', query.archived ?? false);
+
+    if (query.q?.trim()) {
+      params = params.set('q', query.q.trim());
+    }
+
+    if (query.status) {
+      params = params.set('status', query.status);
+    }
+
+    if (query.doNotFollowUp !== null && query.doNotFollowUp !== undefined) {
+      params = params.set('doNotFollowUp', query.doNotFollowUp);
+    }
+
+    if (query.sort) {
+      params = params.set('sort', query.sort);
+    }
 
     return this.http.get<ApplicationSummary[]>(this.baseUrl, { params });
   }
@@ -66,6 +94,12 @@ export class ApplicationsService {
     return this.http.get<ApplicationContact[]>(`${this.baseUrl}/${applicationId}/contacts`);
   }
 
+  getCompanyContactSuggestions(applicationId: string): Observable<ApplicationContactSuggestion[]> {
+    return this.http.get<ApplicationContactSuggestion[]>(
+      `${this.baseUrl}/${applicationId}/contact-suggestions`,
+    );
+  }
+
   createContact(
     applicationId: string,
     request: SaveApplicationContactRequest,
@@ -88,8 +122,16 @@ export class ApplicationsService {
     return this.http.get<ApplicationRecommendation>(`${this.baseUrl}/${applicationId}/recommendation`);
   }
 
+  getApplicationActionPlan(applicationId: string): Observable<ApplicationActionPlan> {
+    return this.http.get<ApplicationActionPlan>(`${this.baseUrl}/${applicationId}/action-plan`);
+  }
+
   getApplicationActions(applicationId: string): Observable<ApplicationAction[]> {
     return this.http.get<ApplicationAction[]>(`${this.baseUrl}/${applicationId}/actions`);
+  }
+
+  getActionsBoard(): Observable<ActionsBoardResponse> {
+    return this.http.get<ActionsBoardResponse>(`${API_CONFIG.baseUrl}/actions/board`);
   }
 
   getTodayActions(): Observable<ActionSummary[]> {
@@ -104,10 +146,41 @@ export class ApplicationsService {
       .pipe(map((response) => response.actions ?? []));
   }
 
-  markActionDone(actionId: string, note?: string | null): Observable<ApplicationAction> {
+  getDashboardSummary(): Observable<DashboardSummary> {
+    return this.http.get<DashboardSummary>(`${API_CONFIG.baseUrl}/dashboard/summary`);
+  }
+
+  getUnreadInAppReminders(): Observable<InAppRemindersResponse> {
+    return this.http.get<InAppRemindersResponse>(`${API_CONFIG.baseUrl}/reminders/in-app`);
+  }
+
+  markReminderRead(reminderId: string): Observable<InAppReminder> {
+    return this.http.patch<InAppReminder>(`${API_CONFIG.baseUrl}/reminders/${reminderId}/read`, {});
+  }
+
+  getSuggestedMessageTemplates(
+    applicationId: string,
+    actionId: string,
+  ): Observable<SuggestedMessageTemplatesResponse> {
+    const params = new HttpParams().set('actionId', actionId);
+
+    return this.http.get<SuggestedMessageTemplatesResponse>(
+      `${this.baseUrl}/${applicationId}/suggested-templates`,
+      { params },
+    );
+  }
+
+  analyzeJobOffer(request: AnalyzeJobOfferRequest): Observable<JobOfferAnalysisResponse> {
+    return this.http.post<JobOfferAnalysisResponse>(`${this.baseUrl}/offer-analysis`, request);
+  }
+
+  markActionDone(
+    actionId: string,
+    request?: CompleteActionRequest | null,
+  ): Observable<ApplicationAction> {
     return this.http.patch<ApplicationAction>(
       `${API_CONFIG.baseUrl}/actions/${actionId}/done`,
-      toActionStateRequest(note),
+      toCompleteActionRequest(request),
     );
   }
 
@@ -130,4 +203,27 @@ function toActionStateRequest(note?: string | null): UpdateActionStateRequest {
   const trimmed = note?.trim();
 
   return trimmed ? { note: trimmed } : {};
+}
+
+function toCompleteActionRequest(
+  request?: CompleteActionRequest | null,
+): CompleteActionRequest | UpdateActionStateRequest {
+  const note = request?.note?.trim();
+  const messageSubject = request?.messageSubject?.trim();
+  const messageBody = request?.messageBody?.trim();
+  const messageTemplateId = request?.messageTemplateId?.trim();
+  const usedFitStatement = request?.usedFitStatement?.trim();
+  const messagePersonalizationSkills = request?.messagePersonalizationSkills?.filter((skill) => skill.trim());
+
+  return {
+    ...(note ? { note } : {}),
+    ...(messageTemplateId ? { messageTemplateId } : {}),
+    ...(messageSubject ? { messageSubject } : {}),
+    ...(messageBody ? { messageBody } : {}),
+    ...(request?.messageVariant ? { messageVariant: request.messageVariant } : {}),
+    ...(messagePersonalizationSkills?.length
+      ? { messagePersonalizationSkills }
+      : {}),
+    ...(usedFitStatement ? { usedFitStatement } : {}),
+  };
 }

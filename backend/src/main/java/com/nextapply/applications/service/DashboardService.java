@@ -6,10 +6,13 @@ import com.nextapply.applications.dto.DashboardStatusCountResponse;
 import com.nextapply.applications.dto.DashboardSummaryResponse;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationListFollowUpState;
 import com.nextapply.applications.enums.ApplicationStatus;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.service.action.ActionSyncService;
+import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
+import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import com.nextapply.users.entity.User;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -28,9 +31,12 @@ public class DashboardService {
     private final ApplicationRepository applicationRepository;
     private final ApplicationActionRepository actionRepository;
     private final ActionSyncService actionSyncService;
+    private final ApplicationArchiveStateService applicationArchiveStateService;
+    private final FollowUpPolicyService followUpPolicyService;
 
     @Transactional
     public DashboardSummaryResponse getSummary(User currentUser) {
+        applicationArchiveStateService.normalizeAutoArchivedApplications(currentUser);
         actionSyncService.syncActiveApplications(currentUser);
 
         List<Application> activeApplications = applicationRepository
@@ -115,7 +121,24 @@ public class DashboardService {
         return applications.stream()
                 .sorted(Comparator.comparing(Application::getUpdatedAt).reversed())
                 .limit(5)
-                .map(ApplicationSummaryResponse::from)
+                .map(this::toSummaryResponse)
                 .toList();
+    }
+
+    private ApplicationSummaryResponse toSummaryResponse(Application application) {
+        if (followUpPolicyService.findBlockingReason(application).isPresent()) {
+            return ApplicationSummaryResponse.from(application, ApplicationListFollowUpState.BLOCKED, null);
+        }
+
+        ActionRecommendationCandidate nextFollowUp = followUpPolicyService.findNextFormalFollowUp(application)
+                .orElse(null);
+
+        return ApplicationSummaryResponse.from(
+                application,
+                nextFollowUp == null
+                        ? ApplicationListFollowUpState.UNSCHEDULED
+                        : ApplicationListFollowUpState.SCHEDULED,
+                nextFollowUp
+        );
     }
 }

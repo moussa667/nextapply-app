@@ -163,8 +163,132 @@
   justify-content: flex-end;
 }
 
+.skill-editor {
+  gap: 0.55rem;
+}
+
+.skill-editor-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.65rem;
+}
+
+.skill-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0 0.8rem;
+}
+
+.skill-chip i {
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+}
+
 .state-card.error p {
   color: var(--danger);
+}
+
+.pref-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  padding: 0.9rem 1rem;
+}
+
+.pref-label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.pref-label strong {
+  color: var(--text-primary);
+  font-size: 0.92rem;
+}
+
+.pref-label span {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+.pref-control {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.pref-btn {
+  min-height: 2.2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 0 0.85rem;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.pref-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.pref-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.danger-card {
+  border-color: rgba(220, 38, 38, 0.16);
+}
+
+.danger-warning {
+  display: grid;
+  gap: 0.3rem;
+  border: 1px solid rgba(220, 38, 38, 0.18);
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft);
+  padding: 0.95rem 1rem;
+}
+
+.danger-warning strong {
+  color: var(--danger);
+}
+
+.danger-warning p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
 }
 
 @media (max-width: 960px) {
@@ -188,5 +312,9 @@
 
   .settings-wide {
     grid-column: auto;
+  }
+
+  .skill-editor-row {
+    grid-template-columns: 1fr;
   }
 }

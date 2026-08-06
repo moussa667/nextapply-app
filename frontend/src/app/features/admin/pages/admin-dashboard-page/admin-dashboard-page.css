@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.admin-cv-insights {
+  gap: 1.25rem;
+}
+
+.admin-metrics--compact {
+  gap: 0.8rem;
+}
+
+.admin-caption {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.admin-user-head,
+.admin-mini-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.admin-mini-meta {
+  justify-content: flex-start;
+  color: var(--text-tertiary);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.admin-mini-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-mini-meta span:not(:last-child)::after {
+  width: 0.24rem;
+  height: 0.24rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  content: '';
+}

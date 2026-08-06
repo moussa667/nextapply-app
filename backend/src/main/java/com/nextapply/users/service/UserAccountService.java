@@ -4,10 +4,12 @@ import com.nextapply.auth.dto.AuthOperationResponse;
 import com.nextapply.auth.service.EmailVerificationService;
 import com.nextapply.auth.service.PasswordResetService;
 import com.nextapply.auth.service.RefreshTokenService;
+import com.nextapply.shared.text.SkillTextSupport;
 import com.nextapply.users.dto.ChangePasswordRequest;
 import com.nextapply.users.dto.CurrentUserResponse;
 import com.nextapply.users.dto.UpdateCurrentUserRequest;
 import com.nextapply.users.entity.User;
+import com.nextapply.users.enums.UserRole;
 import com.nextapply.users.repository.UserRepository;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class UserAccountService {
     private final RefreshTokenService refreshTokenService;
     private final EmailVerificationService emailVerificationService;
     private final PasswordResetService passwordResetService;
+    private final UserDataDeletionService userDataDeletionService;
 
     @Transactional
     public CurrentUserResponse updateCurrentUser(User currentUser, UpdateCurrentUserRequest request) {
@@ -40,9 +43,13 @@ public class UserAccountService {
         currentUser.setFirstName(request.firstName().trim());
         currentUser.setLastName(request.lastName().trim());
         currentUser.setEmail(normalizedEmail);
+        currentUser.setMainSkills(normalizeSkillList(request.mainSkills(), 20));
+        currentUser.setProfessionalTitle(SkillTextSupport.normalizePlainText(request.professionalTitle()));
+        currentUser.setProfessionalSummary(SkillTextSupport.normalizePlainText(request.professionalSummary()));
 
         if (emailChanged) {
             currentUser.setEmailVerified(false);
+            currentUser.setEmailVerifiedAt(null);
         }
 
         User savedUser = save(currentUser);
@@ -74,6 +81,22 @@ public class UserAccountService {
         return new AuthOperationResponse(true, "Password changed successfully. Please sign in again.");
     }
 
+    @Transactional
+    public AuthOperationResponse deleteCurrentUser(User currentUser) {
+        if (currentUser.getRole() == UserRole.SUPER_ADMIN
+                && userRepository.countByRoleAndActiveTrueAndSuspendedFalse(UserRole.SUPER_ADMIN) <= 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Cannot delete the last active SUPER_ADMIN account"
+            );
+        }
+
+        userDataDeletionService.deleteOwnedData(currentUser);
+        userRepository.delete(currentUser);
+        userRepository.flush();
+        return new AuthOperationResponse(true, "Account deleted successfully.");
+    }
+
     private User save(User user) {
         try {
             return userRepository.saveAndFlush(user);
@@ -90,5 +113,13 @@ public class UserAccountService {
 
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private java.util.List<String> normalizeSkillList(java.util.List<String> rawSkills, int maxCount) {
+        try {
+            return SkillTextSupport.normalizeSkillList(rawSkills, maxCount);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many skills provided", exception);
+        }
     }
 }

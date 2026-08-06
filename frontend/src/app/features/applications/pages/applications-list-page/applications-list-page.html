@@ -1,65 +1,117 @@
 <main class="app-page applications-page">
   <section class="applications-shell page-stack">
     <app-page-header
-      eyebrow="Pipeline"
-      title="Candidatures"
-      description="Une vue claire pour piloter tes opportunités, suivre les statuts et garder le pipeline lisible."
+      [eyebrow]="'applications.eyebrow' | translate"
+      [title]="'applications.title' | translate"
+      [description]="'applications.description' | translate"
     >
-      <a class="primary-button" routerLink="/applications/new">Nouvelle candidature</a>
-      <button class="quiet-button" type="button" (click)="loadApplications()">Rafraîchir</button>
+      <a class="primary-button" routerLink="/applications/new">{{ 'applications.newApplication' | translate }}</a>
+      <button
+        class="quiet-button"
+        type="button"
+        [disabled]="loading() || refreshing()"
+        (click)="loadApplications()"
+      >
+        {{ (loading() || refreshing() ? 'applications.refreshing' : 'applications.refresh') | translate }}
+      </button>
     </app-page-header>
 
-    <section class="metrics-grid" aria-label="Indicateurs des candidatures">
+    <section class="metrics-grid" [attr.aria-label]="'applications.title' | translate">
       <app-stat-card
         class="metric-card metric-card--primary"
-        label="Vue affichée"
+        [label]="'applications.stats.displayed' | translate"
         [value]="applications().length"
-        [helper]="archivedView() ? 'candidatures archivées' : 'candidatures actives'"
+        [helper]="(archivedView() ? 'applications.stats.archivedHelper' : 'applications.stats.activeHelper') | translate"
       />
       <app-stat-card
         class="metric-card"
-        label="En cours"
+        [label]="'applications.stats.interviews' | translate"
         [value]="interviewCount()"
-        helper="entretiens ou tests"
+        [helper]="'applications.stats.interviewsHelper' | translate"
       />
       <app-stat-card
         class="metric-card"
-        label="Résultats"
-        [value]="visibleApplications().length"
-        [helper]="searchTerm() ? 'après recherche' : 'sans recherche active'"
+        [label]="'applications.stats.blocked' | translate"
+        [value]="blockedFollowUpCount()"
+        [helper]="'applications.stats.blockedHelper' | translate"
       />
     </section>
 
     <section class="panel workspace-card">
       <div class="toolbar">
         <div class="toolbar-copy">
-          <p class="eyebrow">{{ archivedView() ? 'Archives' : 'Pipeline actif' }}</p>
-          <h2>{{ archivedView() ? 'Archives' : 'Candidatures actives' }}</h2>
+          <p class="eyebrow">{{ (archivedView() ? 'applications.toolbar.archivedEyebrow' : 'applications.toolbar.activeEyebrow') | translate }}</p>
+          <h2>{{ (archivedView() ? 'applications.toolbar.archivedTitle' : 'applications.toolbar.activeTitle') | translate }}</h2>
           <p>
             {{ visibleApplications().length }}
-            {{ visibleApplications().length > 1 ? 'candidatures affichées' : 'candidature affichée' }}
+            {{ (visibleApplications().length > 1 ? 'applications.toolbar.displayedPlural' : 'applications.toolbar.displayedSingular') | translate }}
+            @if (unscheduledFollowUpCount() > 0) {
+              · {{ 'applications.toolbar.unscheduledSummary' | translate: { count: unscheduledFollowUpCount() } }}
+            }
           </p>
         </div>
 
         <div class="toolbar-controls">
           <label class="search-field">
-            <span>Rechercher</span>
+            <span>{{ 'applications.toolbar.search' | translate }}</span>
             <input
               type="search"
-              placeholder="Entreprise, poste, canal..."
+              [placeholder]="'applications.toolbar.searchPlaceholder' | translate"
               [value]="searchTerm()"
               (input)="updateSearch($event)"
             />
           </label>
 
-          <div class="segmented-control" aria-label="Filtre archivage">
+          <div class="filters-row">
+            <label class="filter-field">
+              <span>{{ 'applications.toolbar.status' | translate }}</span>
+              <select [value]="statusFilter()" (change)="updateStatusFilter($event)">
+                <option value="ALL">{{ 'applications.toolbar.statusAll' | translate }}</option>
+                @for (status of statusOptions; track status.value) {
+                  <option [value]="status.value">{{ status.label }}</option>
+                }
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>{{ 'applications.toolbar.followUp' | translate }}</span>
+              <select [value]="followUpFilter()" (change)="updateFollowUpFilter($event)">
+                <option value="ALL">{{ 'applications.toolbar.followUpAll' | translate }}</option>
+                <option value="ALLOWED">{{ 'applications.toolbar.followUpAllowed' | translate }}</option>
+                <option value="BLOCKED">{{ 'applications.toolbar.followUpBlocked' | translate }}</option>
+              </select>
+            </label>
+
+            <label class="filter-field">
+              <span>{{ 'applications.toolbar.sort' | translate }}</span>
+              <select [value]="sort()" (change)="updateSort($event)">
+                <option value="UPDATED_AT_DESC">{{ 'applications.toolbar.sortUpdated' | translate }}</option>
+                <option value="APPLICATION_DATE_DESC">{{ 'applications.toolbar.sortDateDesc' | translate }}</option>
+                <option value="APPLICATION_DATE_ASC">{{ 'applications.toolbar.sortDateAsc' | translate }}</option>
+                <option value="COMPANY_NAME_ASC">{{ 'applications.toolbar.sortCompanyAsc' | translate }}</option>
+                <option value="COMPANY_NAME_DESC">{{ 'applications.toolbar.sortCompanyDesc' | translate }}</option>
+                <option value="STATUS_ASC">{{ 'applications.toolbar.sortStatus' | translate }}</option>
+              </select>
+            </label>
+
+            <button
+              class="ghost-button compact"
+              type="button"
+              [disabled]="!hasActiveFilters()"
+              (click)="resetFilters()"
+            >
+              {{ 'applications.toolbar.reset' | translate }}
+            </button>
+          </div>
+
+          <div class="segmented-control" [attr.aria-label]="'applications.toolbar.active' | translate">
             <button
               type="button"
               [class.active]="!archivedView()"
               [attr.aria-pressed]="!archivedView()"
               (click)="setArchivedView(false)"
             >
-              Actives
+              {{ 'applications.toolbar.active' | translate }}
             </button>
             <button
               type="button"
@@ -67,7 +119,7 @@
               [attr.aria-pressed]="archivedView()"
               (click)="setArchivedView(true)"
             >
-              Archivées
+              {{ 'applications.toolbar.archived' | translate }}
             </button>
           </div>
         </div>
@@ -81,54 +133,60 @@
         <p class="form-error">{{ errorMessage() }}</p>
       }
 
-      @if (loading()) {
+      @if (loading() && !hasLoadedOnce()) {
         <div class="state-card">
-          <p>Chargement des candidatures...</p>
+          <p>{{ 'applications.loading' | translate }}</p>
+        </div>
+      } @else if (errorMessage() && !hasLoadedOnce()) {
+        <div class="state-card state-card--error">
+          <p>{{ errorMessage() }}</p>
+          <div class="state-card-actions">
+            <button class="primary-button compact" type="button" (click)="loadApplications()">
+              {{ 'applications.retry' | translate }}
+            </button>
+          </div>
         </div>
       } @else if (visibleApplications().length === 0) {
         @if (archivedView()) {
           <app-empty-state
             class="archives-empty"
-            eyebrow="Archives"
-            [title]="searchTerm() ? 'Aucune archive ne correspond.' : 'Aucune candidature archivée.'"
-            [description]="
-              searchTerm()
-                ? 'Ajuste ta recherche ou repasse sur les candidatures actives.'
-                : 'Les candidatures archivées resteront disponibles ici sans encombrer ton pipeline actif.'
-            "
+            [eyebrow]="'applications.empty.archiveEyebrow' | translate"
+            [title]="(searchTerm() ? 'applications.empty.archiveTitleSearch' : 'applications.empty.archiveTitleEmpty') | translate"
+            [description]="(searchTerm() ? 'applications.empty.archiveDescSearch' : 'applications.empty.archiveDescEmpty') | translate"
           >
             <button class="quiet-button" type="button" (click)="setArchivedView(false)">
-              Voir les candidatures actives
+              {{ 'applications.empty.viewActive' | translate }}
             </button>
           </app-empty-state>
         } @else {
           <app-empty-state
             class="tracker-empty"
-            [eyebrow]="searchTerm() ? 'Recherche' : 'Pipeline'"
-            [title]="searchTerm() ? 'Aucun résultat pour cette recherche.' : 'Ton tracker est prêt.'"
-            [description]="
-              searchTerm()
-                ? 'Essaie avec une entreprise, un poste, un canal ou une localisation différente.'
-                : 'Crée ta première candidature pour commencer à suivre ton pipeline.'
-            "
+            [eyebrow]="(searchTerm() ? 'applications.empty.searchEyebrow' : 'applications.empty.pipelineEyebrow') | translate"
+            [title]="(searchTerm() ? 'applications.empty.searchTitle' : 'applications.empty.pipelineTitle') | translate"
+            [description]="(searchTerm() ? 'applications.empty.searchDesc' : 'applications.empty.pipelineDesc') | translate"
           >
             @if (!searchTerm()) {
-              <a class="primary-button" routerLink="/applications/new">Créer une candidature</a>
+              <a class="primary-button" routerLink="/applications/new">{{ 'applications.empty.create' | translate }}</a>
             }
           </app-empty-state>
         }
       } @else {
-        <div class="applications-table" role="table" aria-label="Liste des candidatures">
+        <div class="applications-table" role="table" [attr.aria-label]="'applications.title' | translate">
           <div class="table-row table-head" role="row">
-            <span>Entreprise</span>
-            <span>Statut</span>
-            <span>Date</span>
-            <span>Canal</span>
-            <span>Actions</span>
+            <span>{{ 'applications.table.company' | translate }}</span>
+            <span>{{ 'applications.table.status' | translate }}</span>
+            <span>{{ 'applications.table.date' | translate }}</span>
+            <span>{{ 'applications.table.channel' | translate }}</span>
+            <span>{{ 'applications.table.followUp' | translate }}</span>
+            <span>{{ 'applications.table.actions' | translate }}</span>
           </div>
 
           @for (application of visibleApplications(); track application.id) {
-            <article class="table-row application-row" role="row">
+            <article
+              class="table-row application-row"
+              [class.application-row--overdue]="hasOverdueFollowUp(application)"
+              role="row"
+            >
               <div class="company-cell" role="cell">
                 <strong>{{ application.companyName }}</strong>
                 <span>{{ application.jobTitle }}</span>
@@ -138,33 +196,67 @@
               </div>
 
               <div class="status-cell" role="cell">
-                <span class="cell-label">Statut</span>
+                <span class="cell-label">{{ 'applications.table.status' | translate }}</span>
                 <app-application-status-badge [status]="application.currentStatus" />
               </div>
 
               <div class="muted-cell" role="cell">
-                <span class="cell-label">Date</span>
+                <span class="cell-label">{{ 'applications.table.date' | translate }}</span>
                 <span>{{ application.applicationDate | date: 'mediumDate' }}</span>
               </div>
 
               <div class="muted-cell" role="cell">
-                <span class="cell-label">Canal</span>
-                <span [class.is-empty]="!application.channel">{{ application.channel || 'Non renseigné' }}</span>
+                <span class="cell-label">{{ 'applications.table.channel' | translate }}</span>
+                <span [class.is-empty]="!application.channel">{{ application.channel || ('applications.table.notFilled' | translate) }}</span>
+              </div>
+
+              <div
+                class="muted-cell follow-up-cell"
+                [class.follow-up-cell--overdue]="hasOverdueFollowUp(application)"
+                role="cell"
+              >
+                <span class="cell-label">{{ 'applications.table.followUp' | translate }}</span>
+                @if (
+                  resolveFollowUpState(application) === 'SCHEDULED' &&
+                  application.nextFollowUpDate &&
+                  application.nextFollowUpActionType
+                ) {
+                  <strong
+                    class="follow-up-primary"
+                    [class.follow-up-primary--overdue]="hasOverdueFollowUp(application)"
+                  >
+                    {{ formatFollowUpAction(application.nextFollowUpActionType) }}
+                    {{ followUpTimingLabel(application.nextFollowUpDate) }}
+                  </strong>
+                  <small>{{ application.nextFollowUpDate | date: 'mediumDate' }}</small>
+                } @else if (resolveFollowUpState(application) === 'BLOCKED') {
+                  <strong class="follow-up-primary is-blocked">
+                    {{ 'applications.table.followUpBlocked' | translate }}
+                  </strong>
+                  <small>{{ 'applications.table.followUpBlockedHint' | translate }}</small>
+                } @else {
+                  <strong class="follow-up-primary is-unscheduled">
+                    {{ 'applications.table.followUpUnscheduled' | translate }}
+                  </strong>
+                  <small>{{ 'applications.table.followUpUnscheduledHint' | translate }}</small>
+                }
               </div>
 
               <div class="row-actions" role="cell">
-                <span class="cell-label">Actions</span>
+                <span class="cell-label">{{ 'applications.table.actions' | translate }}</span>
                 <a class="quiet-button compact" [routerLink]="['/applications', application.id]">
-                  Voir
+                  {{ 'applications.table.view' | translate }}
                 </a>
-                <button
-                  class="ghost-button compact"
-                  type="button"
-                  [disabled]="busyId() === application.id"
-                  (click)="toggleArchive(application)"
-                >
-                  {{ application.archived ? 'Réactiver' : 'Archiver' }}
-                </button>
+                @if (canToggleArchive(application)) {
+                  <button
+                    class="ghost-button compact"
+                    type="button"
+                    [disabled]="busyId() === application.id"
+                    (click)="toggleArchive(application)"
+                  >
+                    {{ (application.archived ? 'applications.table.activate' : 'applications.table.archive') | translate }}
+                  </button>
+                }
               </div>
             </article>
           }

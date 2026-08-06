@@ -50,6 +50,7 @@ public class EmailVerificationService {
         User user = token.getUser();
 
         user.setEmailVerified(true);
+        user.setEmailVerifiedAt(now);
         token.setUsedAt(now);
         emailVerificationTokenRepository.deleteAllByUserAndUsedAtIsNull(user);
 

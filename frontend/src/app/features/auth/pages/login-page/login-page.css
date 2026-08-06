@@ -1,6 +1,13 @@
 .auth-page {
+  position: relative;
   display: grid;
   align-items: center;
+}
+
+.auth-topbar {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
 }
 
 .auth-shell {
@@ -89,6 +96,23 @@
 }
 
 .auth-switch a:hover {
+  text-decoration: underline;
+}
+
+.auth-inline-link {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.25rem;
+}
+
+.auth-inline-link a {
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-inline-link a:hover {
   text-decoration: underline;
 }
 

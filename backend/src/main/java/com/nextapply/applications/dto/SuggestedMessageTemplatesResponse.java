@@ -11,6 +11,8 @@ public record SuggestedMessageTemplatesResponse(
         ApplicationActionChannel channel,
         UUID targetContactId,
         String targetContactName,
+        String emptyStateTitle,
+        String emptyStateDescription,
         List<MessageTemplateSuggestionResponse> templates
 ) {
 }

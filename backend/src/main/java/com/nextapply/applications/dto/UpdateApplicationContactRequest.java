@@ -18,6 +18,9 @@ public record UpdateApplicationContactRequest(
         @Size(max = 2048)
         String linkedinUrl,
 
+        @Size(max = 120)
+        String city,
+
         @Size(max = 150)
         String roleOrTitle,
 

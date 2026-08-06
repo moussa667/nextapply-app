@@ -2,6 +2,7 @@ package com.nextapply.auth.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -22,6 +23,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class EmailVerificationServiceTest {
@@ -78,9 +81,26 @@ class EmailVerificationServiceTest {
         AuthOperationResponse response = emailVerificationService.verifyEmail("raw-token");
 
         assertTrue(user.isEmailVerified());
+        assertTrue(user.getEmailVerifiedAt() != null);
         assertFalse(token.getUsedAt() == null);
         assertEquals("Email verified successfully.", response.message());
         verify(emailVerificationTokenRepository).deleteAllByUserAndUsedAtIsNull(user);
+    }
+
+    @Test
+    void verifyEmailRejectsExpiredToken() {
+        EmailVerificationToken token = new EmailVerificationToken();
+        token.setExpiresAt(Instant.now().minusSeconds(10));
+
+        when(opaqueTokenService.hashToken("raw-token")).thenReturn("hashed-token");
+        when(emailVerificationTokenRepository.findByTokenHash("hashed-token")).thenReturn(Optional.of(token));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> emailVerificationService.verifyEmail("raw-token")
+        );
+
+        assertEquals(HttpStatus.GONE, exception.getStatusCode());
     }
 
     private void setField(Object target, String fieldName, Object value) throws Exception {

@@ -1,14 +1,168 @@
-<a class="brand-mark" routerLink="/applications">NextApply</a>
+<a class="brand-mark" routerLink="/dashboard">NextApply</a>
 
-<nav class="app-nav" aria-label="Navigation principale">
-  <a routerLink="/actions" routerLinkActive="active">Actions</a>
-  <a routerLink="/applications" routerLinkActive="active">Applications</a>
-  <a routerLink="/profile" routerLinkActive="active">Profil</a>
+<nav class="app-nav" [attr.aria-label]="'nav.dashboard' | translate">
+  <a routerLink="/dashboard" routerLinkActive="active">
+    <i class="pi pi-chart-bar" aria-hidden="true"></i>
+    <span>{{ 'nav.dashboard' | translate }}</span>
+  </a>
+  @if (canAccessAdmin()) {
+    <a routerLink="/admin/dashboard" routerLinkActive="active">
+      <i class="pi pi-shield" aria-hidden="true"></i>
+      <span>{{ 'nav.admin' | translate }}</span>
+    </a>
+  }
+  <a routerLink="/actions" routerLinkActive="active">
+    <i class="pi pi-bolt" aria-hidden="true"></i>
+    <span>{{ 'nav.actions' | translate }}</span>
+  </a>
+  <a routerLink="/applications" routerLinkActive="active">
+    <i class="pi pi-briefcase" aria-hidden="true"></i>
+    <span>{{ 'nav.applications' | translate }}</span>
+  </a>
+  <a routerLink="/profile" routerLinkActive="active">
+    <i class="pi pi-user" aria-hidden="true"></i>
+    <span>{{ 'nav.profile' | translate }}</span>
+  </a>
 </nav>
 
-<div class="session-chip">
-  @if (user) {
-    <span>{{ user.firstName }} {{ user.lastName }}</span>
-  }
-  <button type="button" (click)="logoutRequested.emit()">Déconnexion</button>
+<div class="topbar-side">
+  <button
+    type="button"
+    class="quiet-button compact reminder-button"
+    [attr.aria-expanded]="remindersOpen()"
+    [attr.aria-label]="unreadCount() > 0 ? (unreadCount() + ' ' + ('reminders.eyebrow' | translate)) : ('reminders.noUnread' | translate)"
+    (click)="toggleReminders()"
+  >
+    <i class="pi pi-bell" aria-hidden="true"></i>
+    <span>{{ 'nav.reminders' | translate }}</span>
+    @if (unreadCount() > 0) {
+      <span class="reminder-count">{{ unreadCount() }}</span>
+    }
+  </button>
+
+  <button
+    class="theme-toggle icon-button quiet-button"
+    type="button"
+    [attr.aria-label]="'theme.toggle' | translate"
+    (click)="themeService.toggle()"
+  >
+    <i
+      class="pi"
+      [class.pi-sun]="themeService.current() === 'dark'"
+      [class.pi-moon]="themeService.current() === 'light'"
+      aria-hidden="true"
+    ></i>
+  </button>
+
+  <app-lang-switcher />
+
+  <div class="session-chip">
+    @if (user(); as currentUser) {
+      <a class="session-link" routerLink="/settings">
+        <span class="session-avatar" aria-hidden="true">
+          @if (avatarUrl(); as currentAvatarUrl) {
+            <img [src]="currentAvatarUrl" alt="" />
+          } @else {
+            {{ initials() }}
+          }
+        </span>
+
+        <span class="session-copy">
+          <span>{{ currentUser.firstName }} {{ currentUser.lastName }}</span>
+          <small>
+            <i
+              class="pi"
+              [class.pi-check-circle]="currentUser.emailVerified"
+              [class.pi-exclamation-circle]="!currentUser.emailVerified"
+              aria-hidden="true"
+            ></i>
+            {{ currentUser.emailVerified ? ('nav.verified' | translate) : ('nav.toVerify' | translate) }}
+          </small>
+        </span>
+        <i class="pi pi-cog" aria-hidden="true"></i>
+      </a>
+    }
+    <button type="button" class="icon-button" [attr.aria-label]="'nav.logout' | translate" (click)="logoutRequested.emit()">
+      <i class="pi pi-sign-out" aria-hidden="true"></i>
+    </button>
+  </div>
 </div>
+
+@if (remindersOpen()) {
+  <section class="panel reminders-panel" [attr.aria-label]="'reminders.eyebrow' | translate">
+    <div class="reminders-header">
+      <div class="reminders-copy">
+        <p class="eyebrow">{{ 'reminders.eyebrow' | translate }}</p>
+        <h2>{{ unreadCount() > 0 ? ('reminders.pending' | translate: { count: unreadCount() }) : ('reminders.noPending' | translate) }}</h2>
+        <p>{{ 'reminders.description' | translate }}</p>
+      </div>
+
+      <div class="reminders-header-actions">
+        <button
+          class="ghost-button compact"
+          type="button"
+          [disabled]="remindersLoading()"
+          (click)="refreshReminders()"
+        >
+          <i class="pi pi-refresh" aria-hidden="true"></i>
+          {{ 'reminders.refresh' | translate }}
+        </button>
+        <button class="quiet-button compact" type="button" (click)="toggleReminders()">
+          {{ 'reminders.close' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (remindersErrorMessage()) {
+      <p class="form-error">{{ remindersErrorMessage() }}</p>
+    }
+
+    @if (remindersLoading() && reminders().length === 0) {
+      <p class="reminders-status">{{ 'reminders.loading' | translate }}</p>
+    } @else if (reminders().length === 0) {
+      <div class="reminders-empty">
+        <strong>{{ 'reminders.empty' | translate }}</strong>
+        <p>{{ 'reminders.emptyDesc' | translate }}</p>
+      </div>
+    } @else {
+      <div class="reminders-list">
+        @for (reminder of reminders(); track reminder.id) {
+          <article class="reminder-row">
+            <div class="reminder-main">
+              <strong>{{ reminder.title }}</strong>
+              <p>{{ reminder.message }}</p>
+              <div class="reminder-meta">
+                <span>{{ reminder.companyName }}</span>
+                @if (reminder.recommendedFor) {
+                  <span>{{ reminder.recommendedFor | date: 'mediumDate' }}</span>
+                }
+                @if (reminder.sentAt) {
+                  <span>{{ reminder.sentAt | date: 'shortTime' }}</span>
+                }
+              </div>
+            </div>
+
+            <div class="reminder-actions">
+              <a
+                class="quiet-button compact"
+                [routerLink]="reminder.deepLink"
+                (click)="openReminder(reminder.id)"
+              >
+                <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                {{ 'reminders.open' | translate }}
+              </a>
+              <button
+                class="ghost-button compact"
+                type="button"
+                [disabled]="isMarkingReminder(reminder.id)"
+                (click)="markReminderAsRead(reminder.id)"
+              >
+                {{ isMarkingReminder(reminder.id) ? ('reminders.marking' | translate) : ('reminders.markRead' | translate) }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+}

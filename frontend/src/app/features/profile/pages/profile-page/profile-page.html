@@ -1,16 +1,21 @@
 <main class="app-page profile-page">
   <section class="profile-shell page-stack">
     <app-page-header
-      eyebrow="Compte"
-      title="Profil utilisateur"
-      description="Identité, accès et métadonnées du compte actuellement connecté."
-    />
+      [eyebrow]="'profile.eyebrow' | translate"
+      [title]="'profile.title' | translate"
+      [description]="'profile.description' | translate"
+    >
+      <a class="quiet-button" routerLink="/settings">
+        <i class="pi pi-cog" aria-hidden="true"></i>
+        {{ 'profile.openSettings' | translate }}
+      </a>
+    </app-page-header>
 
     @if (loading()) {
       <section class="panel state-card">
-        <p>Chargement du profil...</p>
+        <p>{{ 'profile.loading' | translate }}</p>
       </section>
-    } @else if (errorMessage()) {
+    } @else if (errorMessage() && !user()) {
       <section class="panel state-card error">
         <p>{{ errorMessage() }}</p>
       </section>
@@ -19,70 +24,492 @@
         <article class="panel identity-card">
           <div class="identity-main">
             <div class="avatar" aria-hidden="true">
-              {{ currentUser.firstName.charAt(0) }}{{ currentUser.lastName.charAt(0) }}
+              @if (avatarUrl(); as currentAvatarUrl) {
+                <img [src]="currentAvatarUrl" alt="" />
+              } @else {
+                {{ initials() }}
+              }
             </div>
+
             <div class="identity-copy">
-              <p class="eyebrow">Utilisateur courant</p>
+              <p class="eyebrow">{{ 'profile.currentUser' | translate }}</p>
               <h2>{{ currentUser.firstName }} {{ currentUser.lastName }}</h2>
-              <p>{{ currentUser.email }}</p>
+              <p>{{ currentUser.professionalTitle || ('profile.professional.noTitle' | translate) }}</p>
+              <small>{{ currentUser.email }}</small>
             </div>
           </div>
 
           <dl class="identity-meta">
             <div>
-              <dt>Statut</dt>
-              <dd>Session active</dd>
+              <dt>{{ 'profile.professional.defaultCv' | translate }}</dt>
+              <dd>{{ defaultCv()?.displayName || ('profile.professional.none' | translate) }}</dd>
             </div>
             <div>
-              <dt>Type de compte</dt>
-              <dd>Candidat</dd>
+              <dt>{{ 'profile.professional.lastAnalysis' | translate }}</dt>
+              <dd>
+                @if (lastAnalyzedAt(); as analyzedAt) {
+                  {{ analyzedAt | date: 'mediumDate' }}
+                } @else {
+                  {{ 'profile.professional.notAnalyzed' | translate }}
+                }
+              </dd>
             </div>
-            @if (currentUser.createdAt) {
-              <div class="identity-meta-wide">
-                <dt>Créé le</dt>
-                <dd>{{ currentUser.createdAt | date: 'mediumDate' }}</dd>
-              </div>
-            }
+            <div>
+              <dt>{{ 'profile.professional.cvCount' | translate }}</dt>
+              <dd>{{ cvs().length }}</dd>
+            </div>
+            <div>
+              <dt>{{ 'profile.professional.manualSkills' | translate }}</dt>
+              <dd>{{ mainSkills().length }}</dd>
+            </div>
           </dl>
 
-          <div class="session-note">
-            <strong>Accès sécurisé</strong>
-            <span>Ton profil est chargé depuis la session authentifiée courante.</span>
+          <div class="profile-actions">
+            <a class="quiet-button" routerLink="/applications/new">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              {{ 'profile.createApplication' | translate }}
+            </a>
+            <a class="ghost-button" routerLink="/applications">
+              <i class="pi pi-briefcase" aria-hidden="true"></i>
+              {{ 'profile.viewApplications' | translate }}
+            </a>
           </div>
         </article>
 
-        <article class="panel details-card">
+        <article class="panel professional-card">
           <header>
-            <p class="eyebrow">Informations</p>
-            <h3>Détails du compte</h3>
-            <p>Données minimales utilisées par NextApply pour rattacher tes candidatures à ton espace.</p>
+            <p class="eyebrow">{{ 'profile.professional.eyebrow' | translate }}</p>
+            <h3>{{ 'profile.professional.title' | translate }}</h3>
+            <p>{{ 'profile.professional.description' | translate }}</p>
           </header>
-          <dl class="details-list">
-            <div>
-              <dt>Prénom</dt>
-              <dd>{{ currentUser.firstName }}</dd>
-            </div>
-            <div>
-              <dt>Nom</dt>
-              <dd>{{ currentUser.lastName }}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{{ currentUser.email }}</dd>
-            </div>
-            <div>
-              <dt>ID utilisateur</dt>
-              <dd>{{ currentUser.id }}</dd>
-            </div>
-            @if (currentUser.createdAt) {
-              <div>
-                <dt>Date de création</dt>
-                <dd>{{ currentUser.createdAt | date: 'medium' }}</dd>
+
+          <form class="settings-form" [formGroup]="professionalForm" (ngSubmit)="saveProfessionalProfile()">
+            <label class="form-field">
+              <span>{{ 'profile.professional.professionalTitle' | translate }}</span>
+              <input type="text" formControlName="professionalTitle" />
+            </label>
+
+            <label class="form-field">
+              <span>{{ 'profile.professional.professionalSummary' | translate }}</span>
+              <textarea formControlName="professionalSummary" rows="4"></textarea>
+            </label>
+
+            <div class="form-field skill-editor">
+              <span>{{ 'profile.professional.manualSkills' | translate }}</span>
+              <div class="skill-editor-row">
+                <input
+                  type="text"
+                  [value]="skillDraft()"
+                  [placeholder]="'profile.professional.manualSkillsPlaceholder' | translate"
+                  (input)="updateSkillDraft($event)"
+                  (keydown.enter)="$event.preventDefault(); addMainSkill()"
+                />
+                <button
+                  class="quiet-button compact"
+                  type="button"
+                  [disabled]="!skillDraft().trim() || mainSkills().length >= 20"
+                  (click)="addMainSkill()"
+                >
+                  {{ 'profile.professional.addSkill' | translate }}
+                </button>
               </div>
-            }
-          </dl>
+              <small>{{ 'profile.professional.manualSkillsHelp' | translate }}</small>
+
+              @if (mainSkills().length > 0) {
+                <div class="skill-chip-list">
+                  @for (skill of mainSkills(); track skill) {
+                    <button class="skill-chip" type="button" (click)="removeMainSkill(skill)">
+                      <span>{{ skill }}</span>
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="profile-actions">
+              <button class="primary-button" type="submit" [disabled]="savingProfile()">
+                <i class="pi pi-save" aria-hidden="true"></i>
+                {{ (savingProfile() ? 'profile.professional.saving' : 'profile.professional.save') | translate }}
+              </button>
+            </div>
+          </form>
         </article>
       </section>
+
+      @if (successMessage()) {
+        <p class="form-success">{{ successMessage() }}</p>
+      }
+
+      @if (errorMessage()) {
+        <p class="form-error">{{ errorMessage() }}</p>
+      }
+
+      <section class="panel cv-library">
+        <header class="cv-library-header">
+          <div>
+            <p class="eyebrow">{{ 'profile.cv.eyebrow' | translate }}</p>
+            <h3>{{ 'profile.cv.title' | translate }}</h3>
+            <p>{{ 'profile.cv.description' | translate }}</p>
+          </div>
+
+          <div class="cv-library-controls">
+            <div class="cv-upload-row">
+              <input
+                type="text"
+                [value]="cvDisplayNameDraft()"
+                [placeholder]="'profile.cv.displayNamePlaceholder' | translate"
+                (input)="updateCvDisplayNameDraft($event)"
+              />
+              <input class="sr-only" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" [id]="uploadInputId" (change)="onCvSelected($event)" />
+              <label class="primary-button" [attr.for]="uploadInputId">
+                <i class="pi pi-upload" aria-hidden="true"></i>
+                {{ (uploadingCv() ? 'profile.cv.uploading' : 'profile.cv.upload') | translate }}
+              </label>
+            </div>
+
+            @if (cvs().length > 1) {
+              <button class="ghost-button compact" type="button" (click)="toggleCvLibraryExpanded()">
+                {{
+                  (cvLibraryExpanded() ? 'profile.cv.collapseList' : 'profile.cv.expandList') | translate
+                }}
+              </button>
+            }
+          </div>
+        </header>
+
+        @if (cvs().length === 0) {
+          <div class="empty-card">
+            <strong>{{ 'profile.cv.emptyTitle' | translate }}</strong>
+            <p>{{ 'profile.cv.emptyDescription' | translate }}</p>
+          </div>
+        } @else if (!cvLibraryExpanded()) {
+          @if (selectedCvSummary(); as selectedCvSummary) {
+            <div class="cv-library-collapsed">
+              <div class="cv-library-collapsed-copy">
+                <span class="eyebrow">{{ 'profile.cv.selectedLabel' | translate }}</span>
+                <strong>{{ selectedCvSummary.displayName }}</strong>
+                <small>{{ selectedCvSummary.originalFileName }}</small>
+              </div>
+
+              <div class="cv-library-collapsed-meta">
+                <span>{{ ('profile.cv.statusValue.' + selectedCvSummary.analysisStatus) | translate }}</span>
+                <span>{{ selectedCvSummary.detectedSkillsCount }} {{ 'profile.cv.detectedSkills' | translate }}</span>
+                <span>{{ selectedCvSummary.verifiedSkillsCount }} {{ 'profile.cv.verifiedSkills' | translate }}</span>
+                @if (selectedCvSummary.isDefault) {
+                  <span class="status-pill status-pill--default">{{ 'profile.cv.defaultBadge' | translate }}</span>
+                }
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="cv-card-grid">
+            @for (cv of cvs(); track cv.id) {
+              <article class="cv-card" [class.active]="cv.id === selectedCvId()">
+                <div class="cv-card-copy">
+                  <div class="cv-card-heading">
+                    <strong>{{ cv.displayName }}</strong>
+                    @if (cv.isDefault) {
+                      <span class="status-pill status-pill--default">{{ 'profile.cv.defaultBadge' | translate }}</span>
+                    }
+                  </div>
+                  <small>{{ cv.originalFileName }}</small>
+                  <dl class="cv-card-meta">
+                    <div>
+                      <dt>{{ 'profile.cv.status' | translate }}</dt>
+                      <dd>{{ ('profile.cv.statusValue.' + cv.analysisStatus) | translate }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ 'profile.cv.detectedSkills' | translate }}</dt>
+                      <dd>{{ cv.detectedSkillsCount }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ 'profile.cv.verifiedSkills' | translate }}</dt>
+                      <dd>{{ cv.verifiedSkillsCount }}</dd>
+                    </div>
+                    <div>
+                      <dt>{{ 'profile.cv.fileSize' | translate }}</dt>
+                      <dd>{{ formatFileSize(cv.fileSize) }}</dd>
+                    </div>
+                  </dl>
+                  @if (cv.analysisError) {
+                    <p class="cv-error">{{ cv.analysisError }}</p>
+                  }
+                </div>
+
+                <div class="cv-card-actions">
+                  <button class="quiet-button compact" type="button" (click)="selectCv(cv.id)">
+                    {{ 'profile.cv.viewSkills' | translate }}
+                  </button>
+                  <button
+                    class="ghost-button compact"
+                    type="button"
+                    [disabled]="busyCvId() === cv.id || cv.isDefault"
+                    (click)="makeDefaultCv(cv.id)"
+                  >
+                    {{ 'profile.cv.makeDefault' | translate }}
+                  </button>
+                  <button
+                    class="ghost-button compact"
+                    type="button"
+                    [disabled]="busyCvId() === cv.id"
+                    (click)="reanalyzeCv(cv.id)"
+                  >
+                    {{ 'profile.cv.reanalyze' | translate }}
+                  </button>
+                  <button
+                    class="ghost-button compact danger"
+                    type="button"
+                    [disabled]="busyCvId() === cv.id"
+                    (click)="deleteCv(cv.id)"
+                  >
+                    {{ 'profile.cv.delete' | translate }}
+                  </button>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      @if (selectedCvDetail(); as selectedCv) {
+        <section class="panel skill-workbench" [id]="skillWorkbenchId">
+          <header class="skill-workbench-header">
+            <div>
+              <p class="eyebrow">{{ 'profile.cvSkill.eyebrow' | translate }}</p>
+              <h3>{{ selectedCv.displayName }}</h3>
+              <p>{{ 'profile.cvSkill.description' | translate }}</p>
+            </div>
+
+            <div class="skill-editor-row">
+              <input
+                type="text"
+                [value]="cvSkillDraft()"
+                [placeholder]="'profile.cvSkill.placeholder' | translate"
+                (input)="updateCvSkillDraft($event)"
+                (keydown.enter)="$event.preventDefault(); addManualCvSkill()"
+              />
+              <button class="quiet-button compact" type="button" (click)="addManualCvSkill()">
+                {{ 'profile.cvSkill.add' | translate }}
+              </button>
+            </div>
+          </header>
+
+          <div class="skill-overview">
+            <article class="skill-overview-card">
+              <span>{{ 'profile.cvSkill.pendingTitle' | translate }}</span>
+              <strong>{{ pendingCvSkills().length }}</strong>
+            </article>
+            <article class="skill-overview-card">
+              <span>{{ 'profile.cvSkill.verifiedTitle' | translate }}</span>
+              <strong>{{ verifiedCvSkills().length }}</strong>
+            </article>
+          </div>
+
+          @if (skillErrorMessage()) {
+            <p class="form-error skill-feedback">{{ skillErrorMessage() }}</p>
+          }
+
+          <div class="skill-sections">
+            <section class="skill-section">
+              <div class="skill-section-heading">
+                <div>
+                  <strong>{{ 'profile.cvSkill.pendingTitle' | translate }}</strong>
+                  <small>{{ 'profile.cvSkill.pendingHelp' | translate }}</small>
+                </div>
+                <span>{{ pendingCvSkills().length }}</span>
+              </div>
+
+              @if (pendingCvSkills().length === 0) {
+                <div class="empty-card">
+                  <strong>{{ 'profile.cvSkill.pendingTitle' | translate }}</strong>
+                  <p>{{ 'profile.cvSkill.pendingEmpty' | translate }}</p>
+                </div>
+              } @else {
+                <div class="skill-bulk-toolbar">
+                  <button
+                    class="ghost-button compact"
+                    type="button"
+                    [disabled]="busySkillActions()"
+                    (click)="toggleAllPendingSkillSelections()"
+                  >
+                    {{
+                      (allPendingSelected() ? 'profile.cvSkill.clearSelection' : 'profile.cvSkill.selectAll') | translate
+                    }}
+                  </button>
+
+                  <div class="skill-bulk-toolbar-actions">
+                    @if (pendingSelectedCount() > 0) {
+                      <span class="skill-selection-count">
+                        {{ 'profile.cvSkill.selectionCount' | translate: { count: pendingSelectedCount() } }}
+                      </span>
+                      <button
+                        class="ghost-button compact"
+                        type="button"
+                        [disabled]="busySkillActions()"
+                        (click)="clearPendingSkillSelection()"
+                      >
+                        {{ 'profile.cvSkill.clearSelection' | translate }}
+                      </button>
+                    }
+                    <button
+                      class="quiet-button compact"
+                      type="button"
+                      [disabled]="busySkillActions() || pendingSelectedCount() === 0"
+                      (click)="confirmSelectedPendingSkills()"
+                    >
+                      {{ 'profile.cvSkill.confirmSelected' | translate }}
+                    </button>
+                    <button
+                      class="ghost-button compact danger"
+                      type="button"
+                      [disabled]="busySkillActions() || pendingSelectedCount() === 0"
+                      (click)="deleteSelectedPendingSkills()"
+                    >
+                      {{ 'profile.cvSkill.removeSelected' | translate }}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="skill-card-list">
+                  @for (skill of pendingCvSkills(); track skill.id) {
+                    <article
+                      class="skill-card skill-card--selectable"
+                      [class.skill-card--selected]="isPendingSkillSelected(skill.id)"
+                      [attr.aria-pressed]="isPendingSkillSelected(skill.id)"
+                      tabindex="0"
+                      (click)="togglePendingSkillSelection(skill.id)"
+                      (keydown.enter)="togglePendingSkillSelection(skill.id)"
+                      (keydown.space)="$event.preventDefault(); togglePendingSkillSelection(skill.id)"
+                    >
+                      <div class="skill-card-body">
+                        <div class="skill-card-topline">
+                          <strong>{{ skill.displayName }}</strong>
+                        </div>
+                        <div class="skill-card-meta">
+                          <span
+                            class="skill-chip"
+                            [class.skill-chip--pending]="getSkillStatusTone(skill) === 'pending'"
+                            [class.skill-chip--verified]="getSkillStatusTone(skill) === 'verified'"
+                            [class.skill-chip--manual]="getSkillStatusTone(skill) === 'manual'"
+                          >
+                            {{ getSkillStatusKey(skill) | translate }}
+                          </span>
+                          @if (skill.category) {
+                            <span class="skill-chip skill-chip--subtle">
+                              {{ ('profile.cvSkill.category.' + skill.category) | translate }}
+                            </span>
+                          }
+                          @if (getSkillSource(skill); as source) {
+                            <span class="skill-chip skill-chip--subtle">{{ source }}</span>
+                          }
+                        </div>
+                        @if (getSkillEvidence(skill); as evidence) {
+                          <small class="skill-evidence-label">{{ 'profile.cvSkill.evidenceLabel' | translate }}</small>
+                          <p>{{ evidence }}</p>
+                        }
+                      </div>
+
+                      <div class="skill-card-actions">
+                        <button
+                          class="quiet-button compact"
+                          type="button"
+                          [disabled]="busySkillActions() || busyCvId() === selectedCv.id"
+                          (click)="$event.stopPropagation(); toggleSkillVerification(skill, true)"
+                        >
+                          {{ 'profile.cvSkill.confirm' | translate }}
+                        </button>
+                        <button
+                          class="ghost-button compact danger"
+                          type="button"
+                          [disabled]="busySkillActions() || busyCvId() === selectedCv.id"
+                          (click)="$event.stopPropagation(); deleteCvSkill(skill.id)"
+                        >
+                          {{ 'profile.cvSkill.remove' | translate }}
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="skill-section">
+              <div class="skill-section-heading">
+                <div>
+                  <strong>{{ 'profile.cvSkill.verifiedTitle' | translate }}</strong>
+                  <small>{{ 'profile.cvSkill.verifiedHelp' | translate }}</small>
+                </div>
+                <span>{{ verifiedCvSkills().length }}</span>
+              </div>
+
+              @if (verifiedCvSkills().length === 0) {
+                <div class="empty-card">
+                  <strong>{{ 'profile.cvSkill.verifiedTitle' | translate }}</strong>
+                  <p>{{ 'profile.cvSkill.verifiedEmpty' | translate }}</p>
+                </div>
+              } @else {
+                <div class="skill-card-list">
+                  @for (skill of verifiedCvSkills(); track skill.id) {
+                    <article class="skill-card skill-card--verified">
+                      <div class="skill-card-body">
+                        <div class="skill-card-topline">
+                          <strong>{{ skill.displayName }}</strong>
+                        </div>
+                        <div class="skill-card-meta">
+                          <span
+                            class="skill-chip"
+                            [class.skill-chip--pending]="getSkillStatusTone(skill) === 'pending'"
+                            [class.skill-chip--verified]="getSkillStatusTone(skill) === 'verified'"
+                            [class.skill-chip--manual]="getSkillStatusTone(skill) === 'manual'"
+                          >
+                            {{ getSkillStatusKey(skill) | translate }}
+                          </span>
+                          @if (skill.category) {
+                            <span class="skill-chip skill-chip--subtle">
+                              {{ ('profile.cvSkill.category.' + skill.category) | translate }}
+                            </span>
+                          }
+                          @if (getSkillSource(skill); as source) {
+                            <span class="skill-chip skill-chip--subtle">{{ source }}</span>
+                          }
+                        </div>
+                        @if (skill.manuallyAdded) {
+                          <small class="skill-evidence-label">{{ 'profile.cvSkill.manualSource' | translate }}</small>
+                        } @else if (getSkillEvidence(skill); as evidence) {
+                          <small class="skill-evidence-label">{{ 'profile.cvSkill.evidenceLabel' | translate }}</small>
+                          <p>{{ evidence }}</p>
+                        }
+                      </div>
+
+                      <div class="skill-card-actions">
+                        @if (!skill.manuallyAdded) {
+                          <button
+                            class="ghost-button compact"
+                            type="button"
+                            [disabled]="busySkillActions() || busyCvId() === selectedCv.id"
+                            (click)="toggleSkillVerification(skill, false)"
+                          >
+                            {{ 'profile.cvSkill.unverify' | translate }}
+                          </button>
+                        }
+                        <button
+                          class="ghost-button compact danger"
+                          type="button"
+                          [disabled]="busySkillActions() || busyCvId() === selectedCv.id"
+                          (click)="deleteCvSkill(skill.id)"
+                        >
+                          {{ 'profile.cvSkill.remove' | translate }}
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              }
+            </section>
+          </div>
+        </section>
+      }
     }
   </section>
 </main>

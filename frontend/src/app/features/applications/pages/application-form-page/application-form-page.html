@@ -1,42 +1,57 @@
 <main class="app-page form-page">
   <section class="form-shell">
     <nav class="breadcrumb">
-      <a routerLink="/applications">Candidatures</a>
+      <a routerLink="/applications">{{ 'appForm.breadcrumb' | translate }}</a>
       <span>/</span>
-      <span>{{ isEditMode() ? 'Modifier' : 'Créer' }}</span>
+      <span>{{ (isEditMode() ? 'appForm.breadcrumbEdit' : 'appForm.breadcrumbCreate') | translate }}</span>
     </nav>
 
     <app-page-header
-      [eyebrow]="isEditMode() ? 'Edition candidature' : 'Nouvelle candidature'"
-      [title]="isEditMode() ? 'Modifier le dossier' : 'Créer une candidature'"
-      description="Renseigne les informations essentielles sans complexifier le suivi."
+      [eyebrow]="(isEditMode() ? 'appForm.eyebrowEdit' : 'appForm.eyebrowCreate') | translate"
+      [title]="(isEditMode() ? 'appForm.titleEdit' : 'appForm.titleCreate') | translate"
+      [description]="(isEditMode() ? 'appForm.descriptionEdit' : 'appForm.descriptionCreate') | translate"
     />
 
     <form class="panel application-form" [formGroup]="form" (ngSubmit)="submit()">
       @if (loading()) {
-        <p class="loading-copy">Chargement de la candidature...</p>
+        <p class="loading-copy">{{ 'appForm.loading' | translate }}</p>
       }
+
+      <p class="form-meta-hint">
+        <span class="required-indicator">*</span>
+        {{ 'appForm.requiredHint' | translate }}
+      </p>
 
       <section class="form-section">
         <div class="section-heading">
-          <p class="eyebrow">Essentiel</p>
-          <h2>Entreprise et poste</h2>
+          <p class="eyebrow">{{ 'appForm.essential.eyebrow' | translate }}</p>
+          <h2>{{ 'appForm.essential.title' | translate }}</h2>
         </div>
 
         <div class="form-grid two-columns">
           <label class="form-field">
-            <span>Entreprise</span>
-            <input type="text" formControlName="companyName" placeholder="Linear, Alan, Qonto..." />
+            <span>{{ 'appForm.company' | translate }} <span class="required-indicator">*</span></span>
+            <input
+              type="text"
+              formControlName="companyName"
+              autocomplete="organization"
+              [placeholder]="'appForm.companyPlaceholder' | translate"
+            />
             @if (form.controls.companyName.touched && form.controls.companyName.invalid) {
-              <small class="field-error">Le nom de l’entreprise est requis.</small>
+              <small class="field-error">{{ 'appForm.companyError' | translate }}</small>
             }
           </label>
 
           <label class="form-field">
-            <span>Poste</span>
-            <input type="text" formControlName="jobTitle" placeholder="Frontend Engineer" />
+            <span>{{ 'appForm.jobTitle' | translate }} <span class="required-indicator">*</span></span>
+            <input
+              type="text"
+              formControlName="jobTitle"
+              autocomplete="organization-title"
+              placeholder="Frontend Engineer"
+            />
             @if (form.controls.jobTitle.touched && form.controls.jobTitle.invalid) {
-              <small class="field-error">Le titre du poste est requis.</small>
+              <small class="field-error">{{ 'appForm.jobTitleError' | translate }}</small>
             }
           </label>
         </div>
@@ -44,90 +59,396 @@
 
       <section class="form-section">
         <div class="section-heading">
-          <p class="eyebrow">Contexte</p>
-          <h2>Source et calendrier</h2>
+          <p class="eyebrow">{{ 'appForm.context.eyebrow' | translate }}</p>
+          <h2>{{ 'appForm.context.title' | translate }}</h2>
         </div>
 
-        <div class="form-grid three-columns">
+        <div class="form-grid two-columns">
           <label class="form-field">
-            <span>Date candidature</span>
+            <span>{{ 'appForm.applicationDate' | translate }} <span class="required-indicator">*</span></span>
             <input type="date" formControlName="applicationDate" />
           </label>
 
           <label class="form-field">
-            <span>Date effective</span>
-            <input type="date" formControlName="effectiveApplicationDate" />
+            <span>{{ 'appForm.applicationTime' | translate }} <span class="required-indicator">*</span></span>
+            <input type="time" formControlName="applicationTime" />
           </label>
 
           <label class="form-field">
-            <span>Canal</span>
-            <select formControlName="channel">
-              <option value="">Non renseigné</option>
+            <span>{{ 'appForm.channel' | translate }}</span>
+            <select formControlName="applicationChannel">
+              <option value="">{{ 'appForm.channelNone' | translate }}</option>
               @for (channel of channelOptions; track channel) {
-                <option [value]="channel">{{ channel }}</option>
+                <option [value]="channel.value">{{ channel.label }}</option>
               }
             </select>
           </label>
         </div>
 
+        <p class="form-row-hint">{{ 'appForm.applicationTimeHint' | translate }}</p>
+        @if (legacyUnknownChannel()) {
+          <p class="form-row-hint">
+            Canal historique conservé pour cette candidature: <strong>{{ legacyUnknownChannel() }}</strong>
+          </p>
+        }
+
         <div class="form-grid two-columns">
           <label class="form-field">
-            <span>Localisation</span>
-            <input type="text" formControlName="location" placeholder="Paris, Remote, Casablanca..." />
+            <span>{{ 'appForm.location' | translate }}</span>
+            <input
+              type="text"
+              formControlName="location"
+              autocomplete="address-level2"
+              [placeholder]="'appForm.locationPlaceholder' | translate"
+            />
           </label>
 
           <label class="form-field">
-            <span>Type entreprise</span>
+            <span>{{ 'appForm.companyType' | translate }}</span>
             <select formControlName="companyType">
-              <option value="">Non renseigné</option>
+              <option value="">{{ 'appForm.companyTypeNone' | translate }}</option>
               @for (type of companyTypeOptions; track type) {
-                <option [value]="type">{{ type }}</option>
+                <option [value]="type">{{ ('companyType.' + type) | translate }}</option>
               }
             </select>
           </label>
+        </div>
+
+        <div class="follow-up-signals">
+          <div class="follow-up-signals-copy">
+            <h3>{{ 'appForm.followUpSignals.title' | translate }}</h3>
+            <p class="form-row-hint">{{ followUpSignalHintKey() | translate }}</p>
+          </div>
+
+          <div class="compact-checklist">
+            @if (showRecruiterEmailSignal()) {
+              <label class="checkbox-card">
+                <input type="checkbox" formControlName="recruiterEmailKnown" />
+                <span>
+                  <strong>{{ 'appForm.followUpSignals.recruiterEmail.label' | translate }}</strong>
+                  <small>{{ 'appForm.followUpSignals.recruiterEmail.description' | translate }}</small>
+                </span>
+              </label>
+            }
+
+            <label class="checkbox-card">
+              <input type="checkbox" formControlName="recruiterLinkedinKnown" />
+              <span>
+                <strong>{{ 'appForm.followUpSignals.linkedinProfile.label' | translate }}</strong>
+                <small>{{ 'appForm.followUpSignals.linkedinProfile.description' | translate }}</small>
+              </span>
+            </label>
+
+            @if (showManualContactSignal()) {
+              <label class="checkbox-card">
+                <input type="checkbox" formControlName="hasDirectContact" />
+                <span>
+                  <strong>{{ 'appForm.followUpSignals.manualContact.label' | translate }}</strong>
+                  <small>{{ 'appForm.followUpSignals.manualContact.description' | translate }}</small>
+                </span>
+              </label>
+            }
+          </div>
         </div>
       </section>
 
       <section class="form-section">
         <div class="section-heading">
-          <p class="eyebrow">Suivi</p>
-          <h2>Statut et notes</h2>
+          <p class="eyebrow">{{ 'appForm.tracking.eyebrow' | translate }}</p>
+          <h2>{{ 'appForm.tracking.title' | translate }}</h2>
         </div>
 
         <div class="form-grid two-columns">
           @if (!isEditMode()) {
             <label class="form-field">
-              <span>Statut initial</span>
+              <span>{{ 'appForm.initialStatus' | translate }} <span class="required-indicator">*</span></span>
               <select formControlName="currentStatus">
                 @for (status of statusOptions; track status.value) {
-                  <option [value]="status.value">{{ status.label }} - {{ status.description }}</option>
+                  <option [value]="status.value">
+                    {{ ('status.' + status.value) | translate }} — {{ ('statusDescription.' + status.value) | translate }}
+                  </option>
                 }
               </select>
             </label>
           }
 
           <label class="form-field">
-            <span>Lien de l’offre</span>
+            <span>{{ 'appForm.jobUrl' | translate }}</span>
             <input type="url" formControlName="jobUrl" placeholder="https://..." />
           </label>
         </div>
 
         <label class="form-field">
-          <span>Notes</span>
+          <span>{{ 'appForm.notes' | translate }}</span>
           <textarea
             formControlName="notes"
             rows="7"
-            placeholder="Infos utiles, salaire, stack, questions, impressions..."
+            [placeholder]="'appForm.notesPlaceholder' | translate"
           ></textarea>
         </label>
 
         <label class="checkbox-card">
           <input type="checkbox" formControlName="doNotFollowUp" />
           <span>
-            <strong>Ne pas relancer</strong>
-            <small>Utile pour les candidatures fermées ou les opportunités à laisser dormir.</small>
+            <strong>{{ 'appForm.doNotFollowUp' | translate }}</strong>
+            <small>{{ 'appForm.doNotFollowUpDesc' | translate }}</small>
           </span>
         </label>
+      </section>
+
+      <section class="form-section">
+        <div class="section-heading">
+          <p class="eyebrow">{{ 'appForm.personalization.eyebrow' | translate }}</p>
+          <h2>{{ 'appForm.personalization.title' | translate }}</h2>
+          <p class="form-row-hint">{{ 'appForm.personalization.description' | translate }}</p>
+        </div>
+
+        <div class="personalization-panel">
+          <div class="personalization-copy">
+            <strong>{{ 'appForm.personalization.smartTitle' | translate }}</strong>
+            <p>{{ 'appForm.personalization.smartDescription' | translate }}</p>
+          </div>
+
+          <div class="form-grid two-columns">
+            <label class="form-field">
+              <span>{{ 'appForm.personalization.selectedCv' | translate }}</span>
+              <div class="cv-picker-row">
+                <select formControlName="selectedCvId">
+                  <option value="">{{ 'appForm.personalization.selectedCvPlaceholder' | translate }}</option>
+                  @for (cv of availableCvs(); track cv.id) {
+                    <option [value]="cv.id">{{ cv.displayName }}</option>
+                  }
+                </select>
+                <input
+                  class="sr-only"
+                  type="file"
+                  accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  [id]="cvUploadInputId"
+                  (change)="onCvUploadSelected($event)"
+                />
+                <label class="quiet-button compact" [attr.for]="cvUploadInputId">
+                  <i class="pi pi-upload" aria-hidden="true"></i>
+                  {{ (uploadingCv() ? 'appForm.personalization.importingCv' : 'appForm.personalization.importCv') | translate }}
+                </label>
+              </div>
+              @if (selectedCvSummary(); as selectedCv) {
+                <small>{{ selectedCv.originalFileName }}</small>
+              }
+              <small>{{ 'appForm.personalization.importCvHint' | translate }}</small>
+              @if (cvUploadError()) {
+                <small class="field-error">{{ cvUploadError() }}</small>
+              }
+            </label>
+
+            <div class="analysis-side-note">
+              @if (availableCvs().length === 0) {
+                <strong>{{ 'appForm.personalization.noCvTitle' | translate }}</strong>
+                <p>{{ 'appForm.personalization.noCvDescription' | translate }}</p>
+              } @else {
+                <strong>{{ 'appForm.personalization.analysisReadyTitle' | translate }}</strong>
+                <p>{{ 'appForm.personalization.analysisReadyDescription' | translate }}</p>
+              }
+            </div>
+          </div>
+
+          <label class="form-field">
+            <span>{{ 'appForm.personalization.jobDescription' | translate }}</span>
+            <textarea
+              formControlName="jobDescription"
+              rows="6"
+              [placeholder]="'appForm.personalization.jobDescriptionPlaceholder' | translate"
+            ></textarea>
+          </label>
+
+          <div class="analysis-toolbar">
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="analyzingOffer() || !form.controls.selectedCvId.value || !form.controls.jobDescription.value.trim()"
+              (click)="analyzeOffer()"
+            >
+              <i class="pi pi-sparkles" aria-hidden="true"></i>
+              {{ (analyzingOffer() ? 'appForm.personalization.analyzing' : 'appForm.personalization.analyze') | translate }}
+            </button>
+          </div>
+
+          @if (analysisError()) {
+            <p class="form-row-hint analysis-hint analysis-hint--warning">{{ analysisError() }}</p>
+          }
+
+          @if (analysisOutOfDate()) {
+            <p class="form-row-hint analysis-hint analysis-hint--info">
+              {{ 'appForm.personalization.analysisOutOfDate' | translate }}
+            </p>
+          }
+
+          @if (visibleOfferAnalysis(); as analysis) {
+            <div class="analysis-results">
+              <div class="analysis-metrics">
+                <article class="analysis-metric">
+                  <strong>{{ analysis.matchedSkills.length }}</strong>
+                  <span>{{ 'appForm.personalization.matchedCount' | translate }}</span>
+                </article>
+                <article class="analysis-metric">
+                  <strong>{{ analysis.missingSkills.length }}</strong>
+                  <span>{{ 'appForm.personalization.missingCount' | translate }}</span>
+                </article>
+                <article class="analysis-metric">
+                  <strong>{{ analysis.selectedSkills.length }}</strong>
+                  <span>{{ 'appForm.personalization.selectedCount' | translate }}</span>
+                </article>
+              </div>
+
+              @if (analysisMatchedSkills().length > 0) {
+                <div class="analysis-block">
+                  <div class="personalization-copy">
+                    <strong>{{ 'appForm.personalization.matchedSkills' | translate }}</strong>
+                    <p>{{ 'appForm.personalization.matchedSkillsHelp' | translate }}</p>
+                    @if (relevantSkills().length >= 4) {
+                      <p class="analysis-inline-tip">
+                        {{ 'appForm.personalization.relevantSkillsSwapHint' | translate }}
+                      </p>
+                    }
+                  </div>
+
+                  <div class="skill-option-list">
+                    @for (skill of analysisMatchedSkills(); track skill) {
+                      <button
+                        class="skill-toggle"
+                        type="button"
+                        [class.active]="isRelevantSkillSelected(skill)"
+                        [class.replaceable]="canReplaceMatchedSkill(skill)"
+                        [attr.title]="canReplaceMatchedSkill(skill) ? ('appForm.personalization.relevantSkillsReplaceTitle' | translate) : null"
+                        (click)="toggleMatchedSkill(skill)"
+                      >
+                        {{ skill }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (analysisMissingSkills().length > 0) {
+                <div class="analysis-block">
+                  <div class="personalization-copy">
+                    <strong>{{ 'appForm.personalization.missingSkills' | translate }}</strong>
+                    <p>{{ 'appForm.personalization.missingSkillsHelp' | translate }}</p>
+                  </div>
+
+                  <div class="skill-chip-list">
+                    @for (skill of analysisMissingSkills(); track skill) {
+                      <span class="skill-chip skill-chip--ghost">{{ skill }}</span>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (analysisSelectedSkills().length > 0) {
+                <div class="analysis-block">
+                  <div class="personalization-copy">
+                    <strong>{{ 'appForm.personalization.selectedSkills' | translate }}</strong>
+                    <p>{{ 'appForm.personalization.selectedSkillsHelp' | translate }}</p>
+                  </div>
+
+                  <div class="skill-chip-list">
+                    @for (skill of relevantSkills(); track skill) {
+                      <button class="skill-chip" type="button" (click)="removeRelevantSkill(skill)">
+                        <span>{{ skill }}</span>
+                        <i class="pi pi-times" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (relevantSkillsHint()) {
+            <small class="field-error">{{ relevantSkillsHint() }}</small>
+          }
+
+          <details class="advanced-panel" [attr.open]="manualFallbackMode() ? '' : null">
+            <summary>{{ 'appForm.personalization.advancedTitle' | translate }}</summary>
+
+            <div class="advanced-panel-body">
+              @if (manualFallbackMode()) {
+                <div class="personalization-copy">
+                  <strong>{{ 'appForm.personalization.relevantSkills' | translate }}</strong>
+                  <p>{{ 'appForm.personalization.relevantSkillsHelp' | translate }}</p>
+                </div>
+
+                @if (availableMainSkills().length === 0) {
+                  <p class="form-row-hint">{{ 'appForm.personalization.noProfileSkills' | translate }}</p>
+                } @else {
+                  <div class="skill-option-list">
+                    @for (skill of availableMainSkills(); track skill) {
+                      <button
+                        class="skill-toggle"
+                        type="button"
+                        [class.active]="isRelevantSkillSelected(skill)"
+                        [disabled]="!isRelevantSkillSelected(skill) && relevantSkills().length >= 4"
+                        (click)="toggleRelevantSkill(skill)"
+                      >
+                        {{ skill }}
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="skill-editor-row">
+                  <input
+                    type="text"
+                    [value]="customRelevantSkill()"
+                    [placeholder]="'appForm.personalization.customSkillPlaceholder' | translate"
+                    (input)="updateCustomRelevantSkill($event)"
+                    (keydown.enter)="$event.preventDefault(); addCustomRelevantSkill()"
+                  />
+                  <button
+                    class="quiet-button compact"
+                    type="button"
+                    [disabled]="!customRelevantSkill().trim() || relevantSkills().length >= 4"
+                    (click)="addCustomRelevantSkill()"
+                  >
+                    {{ 'appForm.personalization.addSkill' | translate }}
+                  </button>
+                </div>
+              } @else {
+                <p class="form-row-hint">{{ 'appForm.personalization.advancedLockedHint' | translate }}</p>
+              }
+
+              @if (relevantSkills().length > 0) {
+                <div class="skill-chip-list">
+                  @for (skill of relevantSkills(); track skill) {
+                    <button class="skill-chip" type="button" (click)="removeRelevantSkill(skill)">
+                      <span>{{ skill }}</span>
+                      <i class="pi pi-times" aria-hidden="true"></i>
+                    </button>
+                  }
+                </div>
+              }
+
+              <div class="form-grid two-columns">
+                <label class="form-field">
+                  <span>{{ 'appForm.personalization.requiredSkills' | translate }}</span>
+                  <textarea
+                    formControlName="requiredSkillsText"
+                    rows="4"
+                    [placeholder]="'appForm.personalization.requiredSkillsPlaceholder' | translate"
+                  ></textarea>
+                </label>
+
+                <label class="form-field">
+                  <span>{{ 'appForm.personalization.fitStatement' | translate }}</span>
+                  <textarea
+                    formControlName="fitStatement"
+                    rows="4"
+                    [placeholder]="'appForm.personalization.fitStatementPlaceholder' | translate"
+                  ></textarea>
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
 
       @if (errorMessage()) {
@@ -135,11 +456,129 @@
       }
 
       <footer class="form-actions">
-        <a class="quiet-button" routerLink="/applications">Annuler</a>
-        <button class="primary-button" type="submit" [disabled]="saving() || loading()">
-          {{ saving() ? 'Enregistrement...' : isEditMode() ? 'Enregistrer' : 'Créer la candidature' }}
+        <a class="quiet-button" routerLink="/applications">{{ 'appForm.cancel' | translate }}</a>
+        <button class="primary-button" type="submit" [disabled]="saving() || loading() || form.invalid">
+          {{ (saving() ? 'appForm.saving' : isEditMode() ? 'appForm.save' : 'appForm.create') | translate }}
         </button>
       </footer>
     </form>
+
+    @if (reviewingUploadedCv() && uploadedCvReview(); as reviewCv) {
+      <div class="cv-review-modal-backdrop" (click)="closeUploadedCvReview()">
+        <section class="cv-review-modal panel" (click)="$event.stopPropagation()">
+          <header class="cv-review-modal-header">
+            <div>
+              <p class="eyebrow">{{ 'appForm.personalization.reviewEyebrow' | translate }}</p>
+              <h2>{{ 'appForm.personalization.reviewTitle' | translate }}</h2>
+              <p>{{ 'appForm.personalization.reviewDescription' | translate }}</p>
+            </div>
+            <button class="ghost-button compact" type="button" (click)="closeUploadedCvReview()">
+              {{ 'appForm.personalization.reviewClose' | translate }}
+            </button>
+          </header>
+
+          <div class="cv-review-selected">
+            <strong>{{ 'appForm.personalization.reviewSelectedCv' | translate }}</strong>
+            <span>{{ reviewCv.displayName }}</span>
+          </div>
+
+          <div class="analysis-metrics cv-review-metrics">
+            <article class="analysis-metric">
+              <strong>{{ uploadedCvPendingSkills().length }}</strong>
+              <span>{{ 'appForm.personalization.reviewPendingTitle' | translate }}</span>
+            </article>
+            <article class="analysis-metric">
+              <strong>{{ uploadedCvVerifiedSkills().length }}</strong>
+              <span>{{ 'appForm.personalization.reviewVerifiedTitle' | translate }}</span>
+            </article>
+          </div>
+
+          @if (cvReviewError()) {
+            <p class="form-error">{{ cvReviewError() }}</p>
+          }
+
+          <div class="cv-review-section">
+            <div class="cv-review-section-heading">
+              <div>
+                <strong>{{ 'appForm.personalization.reviewPendingTitle' | translate }}</strong>
+                <p>{{ 'appForm.personalization.reviewPendingHelp' | translate }}</p>
+              </div>
+              @if (uploadedCvPendingSkills().length > 0) {
+                <button
+                  class="quiet-button compact"
+                  type="button"
+                  [disabled]="reviewBusy()"
+                  (click)="confirmAllUploadedCvSkills()"
+                >
+                  {{ 'appForm.personalization.reviewConfirmAll' | translate }}
+                </button>
+              }
+            </div>
+
+            @if (uploadedCvPendingSkills().length === 0) {
+              <div class="empty-card">
+                <strong>{{ 'appForm.personalization.reviewPendingTitle' | translate }}</strong>
+                <p>{{ 'appForm.personalization.reviewPendingEmpty' | translate }}</p>
+              </div>
+            } @else {
+              <div class="cv-review-skill-grid">
+                @for (skill of uploadedCvPendingSkills(); track skill.id) {
+                  <article class="cv-review-skill-card">
+                    <div class="cv-review-skill-copy">
+                      <strong>{{ skill.displayName }}</strong>
+                      @if (getUploadedCvSkillSource(skill); as skillSource) {
+                        <small>{{ skillSource }}</small>
+                      }
+                    </div>
+
+                    <div class="cv-review-skill-actions">
+                      <button
+                        class="quiet-button compact"
+                        type="button"
+                        [disabled]="reviewBusy()"
+                        (click)="confirmUploadedCvSkill(skill)"
+                      >
+                        {{ 'appForm.personalization.reviewConfirm' | translate }}
+                      </button>
+                      <button
+                        class="ghost-button compact danger"
+                        type="button"
+                        [disabled]="reviewBusy()"
+                        (click)="removeUploadedCvSkill(skill.id)"
+                      >
+                        {{ 'appForm.personalization.reviewRemove' | translate }}
+                      </button>
+                    </div>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+
+          @if (uploadedCvVerifiedSkills().length > 0) {
+            <div class="cv-review-section">
+              <div class="cv-review-section-heading">
+                <div>
+                  <strong>{{ 'appForm.personalization.reviewVerifiedTitle' | translate }}</strong>
+                  <p>{{ 'appForm.personalization.reviewVerifiedHelp' | translate }}</p>
+                </div>
+              </div>
+
+              <div class="skill-chip-list">
+                @for (skill of uploadedCvVerifiedSkills(); track skill.id) {
+                  <span class="skill-chip">{{ skill.displayName }}</span>
+                }
+              </div>
+            </div>
+          }
+
+          <footer class="cv-review-modal-footer">
+            <button class="primary-button" type="button" (click)="closeUploadedCvReview()">
+              {{ 'appForm.personalization.reviewContinue' | translate }}
+            </button>
+          </footer>
+        </section>
+      </div>
+    }
   </section>
 </main>

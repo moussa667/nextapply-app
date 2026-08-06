@@ -5,8 +5,10 @@ import com.nextapply.applications.entity.ApplicationContact;
 import com.nextapply.applications.enums.ApplicationActionChannel;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
+import com.nextapply.applications.enums.MessageTemplateVariantStyle;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 public record ApplicationActionResponse(
@@ -22,9 +24,17 @@ public record ApplicationActionResponse(
         String reasoningSummary,
         UUID targetContactId,
         String targetContactName,
+        UUID usedMessageTemplateId,
+        String usedMessageTemplateNameSnapshot,
+        String messageSubjectSnapshot,
+        String messageBodySnapshot,
+        MessageTemplateVariantStyle messageVariantSnapshot,
+        List<String> messagePersonalizationSkillsSnapshot,
+        String usedFitStatementSnapshot,
         Instant createdAt,
         Instant updatedAt,
-        boolean isOverdue
+        boolean isOverdue,
+        boolean canceledByRule
 ) {
 
     public static ApplicationActionResponse from(ApplicationAction action, LocalDate today) {
@@ -42,9 +52,19 @@ public record ApplicationActionResponse(
                 action.getReasoningSummary(),
                 targetContact == null ? null : targetContact.getId(),
                 targetContact == null ? null : targetContact.getFullName(),
+                action.getUsedMessageTemplateId(),
+                action.getUsedMessageTemplateNameSnapshot(),
+                action.getMessageSubjectSnapshot(),
+                action.getMessageBodySnapshot(),
+                action.getMessageVariantSnapshot(),
+                action.getMessagePersonalizationSkillsSnapshot() == null
+                        ? List.of()
+                        : List.copyOf(action.getMessagePersonalizationSkillsSnapshot()),
+                action.getUsedFitStatementSnapshot(),
                 action.getCreatedAt(),
                 action.getUpdatedAt(),
-                action.getRecommendedFor() != null && action.getRecommendedFor().isBefore(today)
+                action.getRecommendedFor() != null && action.getRecommendedFor().isBefore(today),
+                action.isCanceledByRule()
         );
     }
 }

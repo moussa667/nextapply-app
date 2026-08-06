@@ -15,4 +15,6 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, UUID
     List<RefreshToken> findAllByUser(User user);
 
     List<RefreshToken> findAllByUserAndRevokedAtIsNullAndExpiresAtAfter(User user, Instant instant);
+
+    void deleteAllByUser(User user);
 }

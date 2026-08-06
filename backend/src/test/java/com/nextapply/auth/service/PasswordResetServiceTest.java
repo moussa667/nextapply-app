@@ -1,6 +1,7 @@
 package com.nextapply.auth.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -23,7 +24,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class PasswordResetServiceTest {
@@ -95,6 +98,22 @@ class PasswordResetServiceTest {
         assertEquals("Password has been reset successfully.", response.message());
         verify(passwordResetTokenRepository).deleteAllByUserAndUsedAtIsNull(user);
         verify(refreshTokenService).revokeAllActiveForUser(user);
+    }
+
+    @Test
+    void resetPasswordRejectsExpiredToken() {
+        PasswordResetToken token = new PasswordResetToken();
+        token.setExpiresAt(Instant.now().minusSeconds(5));
+
+        when(opaqueTokenService.hashToken("raw-token")).thenReturn("hashed-token");
+        when(passwordResetTokenRepository.findByTokenHash("hashed-token")).thenReturn(Optional.of(token));
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> passwordResetService.resetPassword(new ResetPasswordRequest("raw-token", "new-password", "new-password"))
+        );
+
+        assertEquals(HttpStatus.GONE, exception.getStatusCode());
     }
 
     private void setField(Object target, String fieldName, Object value) throws Exception {

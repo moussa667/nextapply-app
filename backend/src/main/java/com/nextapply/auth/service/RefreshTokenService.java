@@ -42,7 +42,7 @@ public class RefreshTokenService {
         return refreshTokenRepository.findByTokenHash(tokenHash)
                 .filter(refreshToken -> refreshToken.getRevokedAt() == null)
                 .filter(refreshToken -> refreshToken.getExpiresAt().isAfter(now))
-                .filter(refreshToken -> refreshToken.getUser().isActive())
+                .filter(refreshToken -> refreshToken.getUser().canAuthenticate())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid refresh token"));
     }
 

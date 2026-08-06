@@ -5,13 +5,13 @@ import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ApplicationActionChannel;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
+import com.nextapply.applications.enums.ApplicationCompanyType;
 import com.nextapply.applications.enums.ApplicationStatus;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +29,7 @@ public class FollowUpPolicyService {
     );
     private final ApplicationActionRepository actionRepository;
     private final WorkingDayService workingDayService;
+    private final FollowUpFeasibilityService followUpFeasibilityService;
 
     public Optional<String> findBlockingReason(Application application) {
         if (application.isArchived()) {
@@ -51,6 +52,11 @@ public class FollowUpPolicyService {
             return Optional.empty();
         }
 
+        FollowUpFeasibilityContext followUpContext = followUpFeasibilityService.resolve(application);
+        if (!followUpContext.directFormalFollowUpPossible()) {
+            return Optional.empty();
+        }
+
         List<ApplicationAction> actions = actionRepository.findAllByApplicationOrderByRecommendedForAscCreatedAtAsc(
                 application
         );
@@ -63,7 +69,8 @@ public class FollowUpPolicyService {
         if (pendingFollowUp1.isPresent()) {
             return Optional.of(toCandidate(
                     pendingFollowUp1.get(),
-                    "Follow-up 1 is already planned."
+                    "La relance formelle 1 est déjà planifiée.",
+                    followUpContext.formalFollowUpContact()
             ));
         }
 
@@ -75,7 +82,8 @@ public class FollowUpPolicyService {
         if (pendingFollowUp2.isPresent()) {
             return Optional.of(toCandidate(
                     pendingFollowUp2.get(),
-                    "Follow-up 2 is already planned."
+                    "La relance formelle 2 est déjà planifiée.",
+                    followUpContext.formalFollowUpContact()
             ));
         }
 
@@ -90,7 +98,7 @@ public class FollowUpPolicyService {
                     ApplicationActionType.FOLLOW_UP_1,
                     recommendedFor,
                     ApplicationActionChannel.EMAIL,
-                    null,
+                    followUpContext.formalFollowUpContact(),
                     followUp1Reasoning(application, delay)
             ));
         }
@@ -110,8 +118,8 @@ public class FollowUpPolicyService {
                     ApplicationActionType.FOLLOW_UP_2,
                     recommendedFor,
                     ApplicationActionChannel.EMAIL,
-                    null,
-                    "Follow-up 2 is possible because follow-up 1 is completed; maximum two formal follow-ups."
+                    followUpContext.formalFollowUpContact(),
+                    "La relance formelle 2 est possible car la relance 1 a déjà été faite. Maximum: deux relances formelles."
             ));
         }
 
@@ -119,7 +127,7 @@ public class FollowUpPolicyService {
     }
 
     private int followUp1DelayInWorkingDays(Application application) {
-        CompanyType companyType = CompanyType.from(application.getCompanyType());
+        ApplicationCompanyType companyType = resolveCompanyType(application);
         return switch (companyType) {
             case STARTUP, PME -> 4;
             case ESN, BANK, LARGE_COMPANY, OTHER -> 5;
@@ -127,11 +135,16 @@ public class FollowUpPolicyService {
     }
 
     private String followUp1Reasoning(Application application, int delay) {
-        CompanyType companyType = CompanyType.from(application.getCompanyType());
+        ApplicationCompanyType companyType = resolveCompanyType(application);
         return companyType.label()
-                + " + application sent "
+                + " : relance formelle réaliste après "
                 + delay
-                + " working days ago or more from the effective application date.";
+                + " jours ouvrables à partir de la date effective.";
+    }
+
+    private ApplicationCompanyType resolveCompanyType(Application application) {
+        ApplicationCompanyType companyType = ApplicationCompanyType.fromStoredValue(application.getCompanyType());
+        return companyType == null ? ApplicationCompanyType.OTHER : companyType;
     }
 
     private Optional<ApplicationAction> findUsedAction(
@@ -158,49 +171,19 @@ public class FollowUpPolicyService {
         };
     }
 
-    private ActionRecommendationCandidate toCandidate(ApplicationAction action, String fallbackReasoning) {
+    private ActionRecommendationCandidate toCandidate(
+            ApplicationAction action,
+            String fallbackReasoning,
+            com.nextapply.applications.entity.ApplicationContact fallbackTargetContact
+    ) {
         String reasoning = action.getReasoningSummary() == null ? fallbackReasoning : action.getReasoningSummary();
         return new ActionRecommendationCandidate(
                 action.getActionType(),
                 action.getRecommendedFor(),
                 action.getChannel(),
-                action.getTargetContact(),
+                action.getTargetContact() == null ? fallbackTargetContact : action.getTargetContact(),
                 reasoning
         );
     }
 
-    private enum CompanyType {
-        STARTUP("Startup"),
-        PME("PME"),
-        ESN("ESN"),
-        BANK("Bank"),
-        LARGE_COMPANY("Large company"),
-        OTHER("Company type OTHER");
-
-        private final String label;
-
-        CompanyType(String label) {
-            this.label = label;
-        }
-
-        String label() {
-            return label;
-        }
-
-        static CompanyType from(String rawValue) {
-            if (rawValue == null || rawValue.isBlank()) {
-                return OTHER;
-            }
-
-            String normalized = rawValue.trim()
-                    .toUpperCase(Locale.ROOT)
-                    .replace('-', '_')
-                    .replace(' ', '_');
-            try {
-                return CompanyType.valueOf(normalized);
-            } catch (IllegalArgumentException exception) {
-                return OTHER;
-            }
-        }
-    }
 }

@@ -1,0 +1,180 @@
+[
+  {
+    "canonicalName": ".NET",
+    "aliases": [".net", "dotnet", "dot net", ".net core", "dotnet core", "net core", ".net 8", "dotnet 8"],
+    "category": "PLATFORM"
+  },
+  {
+    "canonicalName": "ASP.NET Core",
+    "aliases": [
+      "asp.net core",
+      "asp net core",
+      "aspnetcore",
+      "asp.net core web api",
+      "asp net core web api",
+      "asp.net core api",
+      "asp net core api"
+    ],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "C#",
+    "aliases": ["c#", "c sharp"],
+    "category": "LANGUAGE"
+  },
+  {
+    "canonicalName": "Java",
+    "aliases": ["java"],
+    "category": "LANGUAGE"
+  },
+  {
+    "canonicalName": "Spring Boot",
+    "aliases": ["spring boot", "springboot"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "REST APIs",
+    "aliases": ["rest api", "rest apis", "api rest", "apis rest", "restful api", "restful apis"],
+    "category": "ARCHITECTURE"
+  },
+  {
+    "canonicalName": "PostgreSQL",
+    "aliases": ["postgres", "postgresql"],
+    "category": "DATABASE"
+  },
+  {
+    "canonicalName": "SQL",
+    "aliases": ["sql"],
+    "category": "DATABASE"
+  },
+  {
+    "canonicalName": "SQL Server",
+    "aliases": ["sql server", "microsoft sql server"],
+    "category": "DATABASE"
+  },
+  {
+    "canonicalName": "MySQL",
+    "aliases": ["mysql"],
+    "category": "DATABASE"
+  },
+  {
+    "canonicalName": "Oracle SQL",
+    "aliases": ["oracle sql", "oracle database"],
+    "category": "DATABASE"
+  },
+  {
+    "canonicalName": "Angular",
+    "aliases": ["angular", "angularjs"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "React",
+    "aliases": ["react", "reactjs", "react js"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "React Native",
+    "aliases": ["react native", "react-native"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "Vue.js",
+    "aliases": ["vue.js", "vuejs", "vue 3", "vue3"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "JavaScript",
+    "aliases": ["javascript", "js"],
+    "category": "LANGUAGE"
+  },
+  {
+    "canonicalName": "TypeScript",
+    "aliases": ["typescript", "ts"],
+    "category": "LANGUAGE"
+  },
+  {
+    "canonicalName": "Blazor",
+    "aliases": ["blazor"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "Razor",
+    "aliases": ["razor", "razor components", "composants razor"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "Entity Framework Core",
+    "aliases": ["ef core", "entity framework core", "efcore"],
+    "category": "FRAMEWORK"
+  },
+  {
+    "canonicalName": "Node.js",
+    "aliases": ["node.js", "nodejs", "node js"],
+    "category": "PLATFORM"
+  },
+  {
+    "canonicalName": "Docker",
+    "aliases": ["docker", "containers"],
+    "category": "TOOL"
+  },
+  {
+    "canonicalName": "Kubernetes",
+    "aliases": ["kubernetes", "k8s"],
+    "category": "PLATFORM"
+  },
+  {
+    "canonicalName": "Azure",
+    "aliases": ["azure", "microsoft azure"],
+    "category": "CLOUD"
+  },
+  {
+    "canonicalName": "AWS",
+    "aliases": ["aws", "amazon web services"],
+    "category": "CLOUD"
+  },
+  {
+    "canonicalName": "Swagger/OpenAPI",
+    "aliases": ["swagger", "openapi", "swagger/openapi", "open api"],
+    "category": "TOOL"
+  },
+  {
+    "canonicalName": "MongoDB",
+    "aliases": ["mongodb", "mongo db"],
+    "category": "DATABASE"
+  },
+  {
+    "canonicalName": "Kafka",
+    "aliases": ["kafka", "apache kafka"],
+    "category": "PLATFORM"
+  },
+  {
+    "canonicalName": "Python",
+    "aliases": ["python"],
+    "category": "LANGUAGE"
+  },
+  {
+    "canonicalName": "Stripe",
+    "aliases": ["stripe"],
+    "category": "PLATFORM"
+  },
+  {
+    "canonicalName": "CI/CD",
+    "aliases": ["ci/cd", "cicd", "ci cd", "notions ci/cd", "continuous integration", "continuous delivery"],
+    "category": "METHODOLOGY"
+  },
+  {
+    "canonicalName": "Git",
+    "aliases": ["git", "git/github", "git/gitlab"],
+    "category": "TOOL"
+  },
+  {
+    "canonicalName": "Microservices",
+    "aliases": ["microservices", "micro services", "architecture microservices"],
+    "category": "ARCHITECTURE"
+  },
+  {
+    "canonicalName": "HTML/CSS",
+    "aliases": ["html", "html5", "css", "css3", "html/css", "scss", "sass"],
+    "category": "LANGUAGE"
+  }
+]

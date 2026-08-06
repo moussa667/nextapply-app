@@ -9,12 +9,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.nextapply.applications.dto.ApplicationActionResponse;
+import com.nextapply.applications.dto.CompleteActionRequest;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
+import com.nextapply.applications.entity.MessageTemplate;
 import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationActionChannel;
 import com.nextapply.applications.enums.ApplicationActionType;
+import com.nextapply.applications.enums.MessageTemplateVariantStyle;
 import com.nextapply.applications.repository.ApplicationActionRepository;
+import com.nextapply.applications.repository.MessageTemplateRepository;
+import com.nextapply.applications.service.reminder.ActionReminderService;
 import com.nextapply.users.entity.User;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,6 +43,12 @@ class ActionLifecycleServiceTest {
 
     @Mock
     private ActionSyncService actionSyncService;
+
+    @Mock
+    private MessageTemplateRepository messageTemplateRepository;
+
+    @Mock
+    private ActionReminderService actionReminderService;
 
     @InjectMocks
     private ActionLifecycleService actionLifecycleService;
@@ -59,7 +72,9 @@ class ActionLifecycleServiceTest {
         when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(followUpContinuationService.ensureFollowUp2(application)).thenReturn(Optional.empty());
 
-        ApplicationActionResponse response = actionLifecycleService.markDone(user, action.getId(), "Email sent");
+        CompleteActionRequest request = new CompleteActionRequest("Email sent", null, null, null, null, null, null);
+
+        ApplicationActionResponse response = actionLifecycleService.markDone(user, action.getId(), request);
 
         assertEquals(ApplicationActionStatus.DONE, action.getStatus());
         assertNotNull(action.getCompletedAt());
@@ -86,5 +101,129 @@ class ActionLifecycleServiceTest {
         );
 
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+    }
+
+    @Test
+    void markDoneStoresMessageSnapshot() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+
+        ApplicationAction action = new ApplicationAction();
+        action.setId(UUID.randomUUID());
+        action.setApplication(application);
+        action.setActionType(ApplicationActionType.NUDGE);
+        action.setStatus(ApplicationActionStatus.PENDING);
+
+        when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        MessageTemplate template = new MessageTemplate();
+        template.setId(UUID.randomUUID());
+        template.setName("Nudge LinkedIn - contact connu");
+        template.setActionType(ApplicationActionType.NUDGE);
+        template.setChannel(ApplicationActionChannel.EMAIL);
+        when(messageTemplateRepository.findVisibleById(template.getId(), user)).thenReturn(Optional.of(template));
+
+        ApplicationActionResponse response = actionLifecycleService.markDone(
+                user,
+                action.getId(),
+                new CompleteActionRequest(
+                        "Done",
+                        template.getId(),
+                        "Objet",
+                        "Mon expérience en .NET et PostgreSQL pourrait être pertinente pour les missions du poste.",
+                        MessageTemplateVariantStyle.PERSONALIZED,
+                        List.of(".NET", "PostgreSQL", "Spring Boot"),
+                        "Mon expérience en .NET et PostgreSQL pourrait être pertinente pour les missions du poste."
+                )
+        );
+
+        assertEquals(template.getId(), action.getUsedMessageTemplateId());
+        assertEquals("Nudge LinkedIn - contact connu", action.getUsedMessageTemplateNameSnapshot());
+        assertEquals("Objet", action.getMessageSubjectSnapshot());
+        assertEquals(
+                "Mon expérience en .NET et PostgreSQL pourrait être pertinente pour les missions du poste.",
+                action.getMessageBodySnapshot()
+        );
+        assertEquals(MessageTemplateVariantStyle.PERSONALIZED, action.getMessageVariantSnapshot());
+        assertEquals(List.of(".NET", "PostgreSQL"), action.getMessagePersonalizationSkillsSnapshot());
+        assertEquals(
+                "Mon expérience en .NET et PostgreSQL pourrait être pertinente pour les missions du poste.",
+                action.getUsedFitStatementSnapshot()
+        );
+        assertEquals(template.getId(), response.usedMessageTemplateId());
+        assertEquals("Nudge LinkedIn - contact connu", response.usedMessageTemplateNameSnapshot());
+        assertEquals("Objet", response.messageSubjectSnapshot());
+        assertEquals(
+                "Mon expérience en .NET et PostgreSQL pourrait être pertinente pour les missions du poste.",
+                response.messageBodySnapshot()
+        );
+        assertEquals(MessageTemplateVariantStyle.PERSONALIZED, response.messageVariantSnapshot());
+        assertEquals(List.of(".NET", "PostgreSQL"), response.messagePersonalizationSkillsSnapshot());
+        assertEquals(
+                "Mon expérience en .NET et PostgreSQL pourrait être pertinente pour les missions du poste.",
+                response.usedFitStatementSnapshot()
+        );
+    }
+
+    @Test
+    void markDoneNormalizesEscapedNewlinesAndRemovesRawPlaceholdersFromSnapshot() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+
+        ApplicationAction action = new ApplicationAction();
+        action.setId(UUID.randomUUID());
+        action.setApplication(application);
+        action.setActionType(ApplicationActionType.NUDGE);
+        action.setStatus(ApplicationActionStatus.PENDING);
+
+        when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        actionLifecycleService.markDone(
+                user,
+                action.getId(),
+                new CompleteActionRequest(null, null, "Objet\\n{{missing}}", "Bonjour,\\n\\n{{missing}}Merci", null, null, null)
+        );
+
+        assertEquals("Objet", action.getMessageSubjectSnapshot());
+        assertEquals("Bonjour,\n\nMerci", action.getMessageBodySnapshot());
+    }
+
+    @Test
+    void markDoneRejectsUnknownMessageTemplate() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+
+        ApplicationAction action = new ApplicationAction();
+        action.setId(UUID.randomUUID());
+        action.setApplication(application);
+        action.setActionType(ApplicationActionType.NUDGE);
+        action.setStatus(ApplicationActionStatus.PENDING);
+
+        UUID templateId = UUID.randomUUID();
+
+        when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(messageTemplateRepository.findVisibleById(templateId, user)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> actionLifecycleService.markDone(
+                        user,
+                        action.getId(),
+                        new CompleteActionRequest("Done", templateId, "Objet", "Corps", null, null, null)
+                )
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
     }
 }

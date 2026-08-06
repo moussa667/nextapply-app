@@ -5,11 +5,17 @@ import { catchError, EMPTY, finalize, Observable, tap, throwError } from 'rxjs';
 
 import { API_CONFIG } from '../config/api.config';
 import {
+  AuthOperationResponse,
   AuthResponse,
   AuthUser,
+  ChangePasswordRequest,
+  CurrentUser,
+  ForgotPasswordRequest,
   LoginRequest,
   RefreshRequest,
   RegisterRequest,
+  ResetPasswordRequest,
+  UpdateCurrentUserRequest,
 } from '../models/auth.models';
 
 const ACCESS_TOKEN_KEY = 'nextapply.accessToken';
@@ -42,6 +48,44 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${API_CONFIG.baseUrl}/auth/register`, request).pipe(
       tap((response) => this.storeSession(response)),
     );
+  }
+
+  forgotPassword(request: ForgotPasswordRequest): Observable<AuthOperationResponse> {
+    return this.http.post<AuthOperationResponse>(`${API_CONFIG.baseUrl}/auth/forgot-password`, request);
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<AuthOperationResponse> {
+    return this.http.post<AuthOperationResponse>(`${API_CONFIG.baseUrl}/auth/reset-password`, request);
+  }
+
+  verifyEmail(token: string): Observable<AuthOperationResponse> {
+    return this.http.get<AuthOperationResponse>(`${API_CONFIG.baseUrl}/auth/verify-email`, {
+      params: { token },
+    });
+  }
+
+  resendVerificationEmail(): Observable<AuthOperationResponse> {
+    return this.http.post<AuthOperationResponse>(
+      `${API_CONFIG.baseUrl}/auth/resend-verification-email`,
+      {},
+    );
+  }
+
+  updateCurrentUser(request: UpdateCurrentUserRequest): Observable<CurrentUser> {
+    return this.http.patch<CurrentUser>(`${API_CONFIG.baseUrl}/users/me`, request).pipe(
+      tap((user) => this.setCurrentUser(user)),
+    );
+  }
+
+  changePassword(request: ChangePasswordRequest): Observable<AuthOperationResponse> {
+    return this.http.post<AuthOperationResponse>(
+      `${API_CONFIG.baseUrl}/users/me/change-password`,
+      request,
+    );
+  }
+
+  deleteCurrentUser(): Observable<AuthOperationResponse> {
+    return this.http.delete<AuthOperationResponse>(`${API_CONFIG.baseUrl}/users/me`);
   }
 
   refreshSession(): Observable<AuthResponse> {

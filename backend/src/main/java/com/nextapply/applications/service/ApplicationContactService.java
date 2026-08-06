@@ -1,15 +1,22 @@
 package com.nextapply.applications.service;
 
 import com.nextapply.applications.dto.ApplicationContactResponse;
+import com.nextapply.applications.dto.ApplicationContactSuggestionResponse;
 import com.nextapply.applications.dto.CreateApplicationContactRequest;
 import com.nextapply.applications.dto.UpdateApplicationContactRequest;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationContact;
+import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationContactRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.service.action.ActionSyncService;
 import com.nextapply.users.entity.User;
+import java.text.Normalizer;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -21,8 +28,15 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class ApplicationContactService {
 
+    private static final Comparator<ApplicationContact> COMPANY_CONTACT_CANDIDATE_ORDER =
+            Comparator.comparing(ApplicationContact::isPrimaryContact)
+                    .reversed()
+                    .thenComparing(ApplicationContact::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(ApplicationContact::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+
     private final ApplicationRepository applicationRepository;
     private final ApplicationContactRepository contactRepository;
+    private final ApplicationActionRepository actionRepository;
     private final ActionSyncService actionSyncService;
 
     @Transactional
@@ -55,6 +69,50 @@ public class ApplicationContactService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ApplicationContactSuggestionResponse> listCompanySuggestions(User currentUser, UUID applicationId) {
+        Application application = findOwnedApplication(applicationId, currentUser);
+        List<ApplicationContact> candidates =
+                contactRepository
+                        .findAllByApplication_UserAndApplication_CompanyNameIgnoreCaseAndApplication_IdNotOrderByPrimaryContactDescUpdatedAtDesc(
+                                currentUser,
+                                application.getCompanyName(),
+                                application.getId()
+                        );
+
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+
+        Map<String, List<ApplicationContact>> groupedCandidates = new LinkedHashMap<>();
+        for (ApplicationContact candidate : candidates) {
+            groupedCandidates.computeIfAbsent(contactIdentityKey(candidate), key -> new java.util.ArrayList<>())
+                    .add(candidate);
+        }
+
+        return groupedCandidates.values()
+                .stream()
+                .map(group -> toSuggestion(group, application.getLocation()))
+                .sorted(
+                        Comparator.comparing(ApplicationContactSuggestionResponse::sameCityAsCurrentApplication)
+                                .reversed()
+                                .thenComparing(Comparator.comparingInt(ApplicationContactSuggestionResponse::usageCount).reversed())
+                                .thenComparing(
+                                        Comparator.comparing(ApplicationContactSuggestionResponse::primaryContact)
+                                                .reversed()
+                                )
+                                .thenComparing(
+                                        ApplicationContactSuggestionResponse::lastUsedAt,
+                                        Comparator.nullsLast(Comparator.reverseOrder())
+                                )
+                                .thenComparing(
+                                        ApplicationContactSuggestionResponse::fullName,
+                                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)
+                                )
+                )
+                .toList();
+    }
+
     @Transactional
     public ApplicationContactResponse update(
             User currentUser,
@@ -77,6 +135,7 @@ public class ApplicationContactService {
     public void delete(User currentUser, UUID contactId) {
         ApplicationContact contact = findOwnedContact(contactId, currentUser);
         Application application = contact.getApplication();
+        actionRepository.clearTargetContact(contact);
         contactRepository.delete(contact);
         contactRepository.flush();
         actionSyncService.syncApplication(application);
@@ -96,6 +155,7 @@ public class ApplicationContactService {
         contact.setFullName(request.fullName().trim());
         contact.setEmail(trimToNull(request.email()));
         contact.setLinkedinUrl(trimToNull(request.linkedinUrl()));
+        contact.setCity(trimToNull(request.city()));
         contact.setRoleOrTitle(trimToNull(request.roleOrTitle()));
         contact.setContactType(request.contactType());
         contact.setNotes(trimToNull(request.notes()));
@@ -106,10 +166,57 @@ public class ApplicationContactService {
         contact.setFullName(request.fullName().trim());
         contact.setEmail(trimToNull(request.email()));
         contact.setLinkedinUrl(trimToNull(request.linkedinUrl()));
+        contact.setCity(trimToNull(request.city()));
         contact.setRoleOrTitle(trimToNull(request.roleOrTitle()));
         contact.setContactType(request.contactType());
         contact.setNotes(trimToNull(request.notes()));
         contact.setPrimaryContact(request.primaryContact());
+    }
+
+    private ApplicationContactSuggestionResponse toSuggestion(
+            List<ApplicationContact> group,
+            String currentApplicationLocation
+    ) {
+        ApplicationContact representative = group.stream()
+                .sorted((left, right) -> {
+                    boolean leftSameCity = matchesCurrentCity(left.getCity(), currentApplicationLocation);
+                    boolean rightSameCity = matchesCurrentCity(right.getCity(), currentApplicationLocation);
+
+                    if (leftSameCity != rightSameCity) {
+                        return Boolean.compare(rightSameCity, leftSameCity);
+                    }
+
+                    return COMPANY_CONTACT_CANDIDATE_ORDER.compare(left, right);
+                })
+                .findFirst()
+                .orElseThrow();
+
+        boolean sameCityAsCurrentApplication = group.stream()
+                .anyMatch(contact -> matchesCurrentCity(contact.getCity(), currentApplicationLocation));
+        Instant lastUsedAt = group.stream()
+                .map(ApplicationContact::getUpdatedAt)
+                .filter(java.util.Objects::nonNull)
+                .max(Comparator.naturalOrder())
+                .orElse(representative.getUpdatedAt());
+
+        return new ApplicationContactSuggestionResponse(
+                representative.getId(),
+                representative.getApplication().getId(),
+                representative.getFullName(),
+                representative.getEmail(),
+                representative.getLinkedinUrl(),
+                representative.getCity(),
+                representative.getRoleOrTitle(),
+                representative.getContactType(),
+                representative.getNotes(),
+                representative.isPrimaryContact(),
+                representative.getApplication().getJobTitle(),
+                representative.getApplication().getLocation(),
+                representative.getApplication().getApplicationDate(),
+                group.size(),
+                sameCityAsCurrentApplication,
+                lastUsedAt
+        );
     }
 
     private void clearPrimaryContacts(Application application) {
@@ -131,5 +238,50 @@ public class ApplicationContactService {
 
         String trimmed = value.trim();
         return trimmed.isBlank() ? null : trimmed;
+    }
+
+    private boolean matchesCurrentCity(String contactCity, String applicationLocation) {
+        String normalizedContactCity = normalizeText(contactCity);
+        String normalizedApplicationLocation = normalizeText(applicationLocation);
+
+        if (normalizedContactCity == null || normalizedApplicationLocation == null) {
+            return false;
+        }
+
+        return normalizedApplicationLocation.equals(normalizedContactCity)
+                || normalizedApplicationLocation.contains(normalizedContactCity)
+                || normalizedContactCity.contains(normalizedApplicationLocation);
+    }
+
+    private String contactIdentityKey(ApplicationContact contact) {
+        if (contact.getLinkedinUrl() != null) {
+            return "LINKEDIN:" + normalizeText(contact.getLinkedinUrl());
+        }
+
+        if (contact.getEmail() != null) {
+            return "EMAIL:" + normalizeText(contact.getEmail());
+        }
+
+        return "NAME:"
+                + normalizeText(contact.getFullName())
+                + "|ROLE:"
+                + normalizeText(contact.getRoleOrTitle())
+                + "|CITY:"
+                + normalizeText(contact.getCity());
+    }
+
+    private String normalizeText(String value) {
+        String trimmed = trimToNull(value);
+        if (trimmed == null) {
+            return null;
+        }
+
+        String normalized = Normalizer.normalize(trimmed, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .replaceAll("[^\\p{Alnum}]+", " ")
+                .trim()
+                .toLowerCase(java.util.Locale.ROOT);
+
+        return normalized.isBlank() ? null : normalized;
     }
 }

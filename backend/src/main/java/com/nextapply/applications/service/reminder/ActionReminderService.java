@@ -15,9 +15,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -120,28 +123,54 @@ public class ActionReminderService {
                         Instant.now()
                 );
 
-        dueReminders.forEach(this::deliverReminderSafely);
+        Map<EmailReminderBatchKey, List<ActionReminder>> emailBatches = new LinkedHashMap<>();
+
+        for (ActionReminder reminder : dueReminders) {
+            ApplicationAction action = reminder.getAction();
+
+            if (!isReminderEligible(action) || !isReminderStillRelevant(reminder)) {
+                cancelActiveReminders(action, "Action is no longer valid for reminder delivery.");
+                continue;
+            }
+
+            if (reminder.getChannel() == ActionReminderChannel.EMAIL) {
+                if (!isVerifiedEmailDestination(reminder)) {
+                    markReminderAsFailed(reminder, "User email address is not verified.");
+                    continue;
+                }
+
+                emailBatches.computeIfAbsent(EmailReminderBatchKey.from(reminder), ignored -> new ArrayList<>())
+                        .add(reminder);
+                continue;
+            }
+
+            deliverSingleReminder(reminder);
+        }
+
+        emailBatches.values().forEach(this::deliverEmailBatchSafely);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public InAppRemindersResponse getUnreadInAppReminders(User currentUser) {
-        long unreadCount = reminderRepository.countByAction_Application_UserAndChannelAndStatusAndReadAtIsNull(
-                currentUser,
-                ActionReminderChannel.IN_APP,
-                ActionReminderStatus.SENT
-        );
-
-        List<InAppReminderResponse> reminders = reminderRepository
-                .findTop20ByAction_Application_UserAndChannelAndStatusAndReadAtIsNullOrderBySentAtDescCreatedAtDesc(
+        List<ActionReminder> unreadReminders = new ArrayList<>(
+                reminderRepository.findAllByAction_Application_UserAndChannelAndStatusAndReadAtIsNullOrderBySentAtDescCreatedAtDesc(
                         currentUser,
                         ActionReminderChannel.IN_APP,
                         ActionReminderStatus.SENT
                 )
-                .stream()
+        );
+        List<ActionReminder> visibleReminders = sanitizeVisibleUnreadInAppReminders(unreadReminders);
+
+        if (unreadReminders.stream().anyMatch(reminder -> reminder.getStatus() == ActionReminderStatus.CANCELED)) {
+            reminderRepository.saveAll(unreadReminders);
+        }
+
+        List<InAppReminderResponse> reminders = visibleReminders.stream()
+                .limit(20)
                 .map(InAppReminderResponse::from)
                 .toList();
 
-        return new InAppRemindersResponse(unreadCount, reminders);
+        return new InAppRemindersResponse(visibleReminders.size(), reminders);
     }
 
     @Transactional
@@ -164,26 +193,80 @@ public class ActionReminderService {
         return InAppReminderResponse.from(reminder);
     }
 
-    private void deliverReminderSafely(ActionReminder reminder) {
-        ApplicationAction action = reminder.getAction();
-
-        if (!isReminderEligible(action) || !isReminderStillRelevant(reminder)) {
-            cancelActiveReminders(action, "Action is no longer valid for reminder delivery.");
-            return;
-        }
-
+    private void deliverSingleReminder(ActionReminder reminder) {
         try {
-            if (reminder.getChannel() == ActionReminderChannel.EMAIL) {
-                notificationService.sendReminderEmail(reminder);
-            }
-
             reminder.setStatus(ActionReminderStatus.SENT);
             reminder.setSentAt(Instant.now());
             reminder.setFailureReason(null);
         } catch (RuntimeException exception) {
-            reminder.setStatus(ActionReminderStatus.FAILED);
-            reminder.setFailureReason(trimToNull(exception.getMessage()));
+            markReminderAsFailed(reminder, exception.getMessage());
         }
+    }
+
+    private void deliverEmailBatchSafely(List<ActionReminder> reminders) {
+        List<ActionReminder> uniqueReminders = collapseDuplicateActionReminders(reminders);
+        if (uniqueReminders.isEmpty()) {
+            return;
+        }
+
+        ActionReminder leadReminder = uniqueReminders.getFirst();
+        User user = leadReminder.getAction().getApplication().getUser();
+        ActionReminderType reminderType = leadReminder.getReminderType();
+
+        if (hasSentEmailReminderToday(user, reminderType)) {
+            uniqueReminders.forEach(reminder ->
+                    cancelReminder(reminder, "An email reminder with this subject was already sent today."));
+            return;
+        }
+
+        try {
+            notificationService.sendReminderEmailBatch(uniqueReminders);
+
+            Instant sentAt = Instant.now();
+            uniqueReminders.forEach(reminder -> {
+                reminder.setStatus(ActionReminderStatus.SENT);
+                reminder.setSentAt(sentAt);
+                reminder.setFailureReason(null);
+            });
+        } catch (RuntimeException exception) {
+            uniqueReminders.forEach(reminder -> markReminderAsFailed(reminder, exception.getMessage()));
+        }
+    }
+
+    private List<ActionReminder> collapseDuplicateActionReminders(List<ActionReminder> reminders) {
+        Map<UUID, ActionReminder> uniqueByActionId = new LinkedHashMap<>();
+
+        reminders.stream()
+                .sorted(Comparator
+                        .comparing(ActionReminder::getScheduledFor, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(ActionReminder::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+                .forEach(reminder -> {
+                    UUID actionId = reminder.getAction().getId();
+                    if (uniqueByActionId.containsKey(actionId)) {
+                        cancelReminder(reminder, "Duplicate email reminder collapsed into a single delivery.");
+                        return;
+                    }
+
+                    uniqueByActionId.put(actionId, reminder);
+                });
+
+        return new ArrayList<>(uniqueByActionId.values());
+    }
+
+    private boolean hasSentEmailReminderToday(User user, ActionReminderType reminderType) {
+        LocalDate today = LocalDate.now(resolveZoneId());
+        Instant startOfDay = today.atStartOfDay(resolveZoneId()).toInstant();
+        Instant endOfDay = today.plusDays(1).atStartOfDay(resolveZoneId()).toInstant();
+
+        return reminderRepository
+                .existsByAction_Application_UserAndChannelAndReminderTypeAndStatusAndSentAtGreaterThanEqualAndSentAtLessThan(
+                        user,
+                        ActionReminderChannel.EMAIL,
+                        reminderType,
+                        ActionReminderStatus.SENT,
+                        startOfDay,
+                        endOfDay
+                );
     }
 
     private List<ReminderSchedule> buildDesiredSchedules(ApplicationAction action) {
@@ -268,6 +351,46 @@ public class ActionReminderService {
         };
     }
 
+    private boolean isVerifiedEmailDestination(ActionReminder reminder) {
+        User user = reminder.getAction().getApplication().getUser();
+        return user != null && user.isEmailVerified();
+    }
+
+    private List<ActionReminder> sanitizeVisibleUnreadInAppReminders(List<ActionReminder> unreadReminders) {
+        List<ActionReminder> validReminders = unreadReminders.stream()
+                .filter(reminder -> {
+                    boolean valid = isReminderEligible(reminder.getAction()) && isReminderStillRelevant(reminder);
+                    if (!valid) {
+                        cancelReminder(reminder, "Reminder is no longer valid for the current action state.");
+                    }
+                    return valid;
+                })
+                .toList();
+
+        Map<UUID, ActionReminder> latestReminderByAction = new LinkedHashMap<>();
+
+        validReminders.stream()
+                .sorted(latestUnreadInAppReminderOrder())
+                .forEach(reminder -> {
+                    UUID actionId = reminder.getAction().getId();
+                    if (latestReminderByAction.containsKey(actionId)) {
+                        cancelReminder(reminder, "A newer unread in-app reminder already exists for this action.");
+                        return;
+                    }
+
+                    latestReminderByAction.put(actionId, reminder);
+                });
+
+        return new ArrayList<>(latestReminderByAction.values());
+    }
+
+    private Comparator<ActionReminder> latestUnreadInAppReminderOrder() {
+        return Comparator
+                .comparing(ActionReminder::getSentAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(ActionReminder::getScheduledFor, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(ActionReminder::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+    }
+
     private boolean canBeCanceled(ActionReminder reminder) {
         return reminder.getStatus() == ActionReminderStatus.PENDING
                 || reminder.getStatus() == ActionReminderStatus.FAILED
@@ -280,6 +403,11 @@ public class ActionReminderService {
 
     private void cancelReminder(ActionReminder reminder, String reason) {
         reminder.setStatus(ActionReminderStatus.CANCELED);
+        reminder.setFailureReason(trimToNull(reason));
+    }
+
+    private void markReminderAsFailed(ActionReminder reminder, String reason) {
+        reminder.setStatus(ActionReminderStatus.FAILED);
         reminder.setFailureReason(trimToNull(reason));
     }
 
@@ -311,5 +439,17 @@ public class ActionReminderService {
             ActionReminderChannel channel,
             Instant scheduledFor
     ) {
+    }
+
+    private record EmailReminderBatchKey(
+            UUID userId,
+            ActionReminderType reminderType
+    ) {
+        private static EmailReminderBatchKey from(ActionReminder reminder) {
+            return new EmailReminderBatchKey(
+                    reminder.getAction().getApplication().getUser().getId(),
+                    reminder.getReminderType()
+            );
+        }
     }
 }

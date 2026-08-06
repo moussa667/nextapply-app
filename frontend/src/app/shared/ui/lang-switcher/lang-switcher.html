@@ -1,0 +1,31 @@
+<div class="lang-switcher">
+  <button
+    class="lang-trigger"
+    type="button"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="'lang.choose' | translate"
+    (click)="toggle()"
+  >
+    <span class="lang-flag">{{ currentLang() === 'fr' ? '🇫🇷' : '🇬🇧' }}</span>
+    <span class="lang-code">{{ currentLang().toUpperCase() }}</span>
+    <i class="pi pi-chevron-down lang-chevron" [class.open]="open()" aria-hidden="true"></i>
+  </button>
+
+  @if (open()) {
+    <div class="lang-dropdown" role="listbox" [attr.aria-label]="'lang.choose' | translate">
+      @for (lang of langs; track lang) {
+        <button
+          class="lang-option"
+          type="button"
+          role="option"
+          [class.active]="lang === currentLang()"
+          [attr.aria-selected]="lang === currentLang()"
+          (click)="selectLang(lang)"
+        >
+          <span class="lang-flag">{{ lang === 'fr' ? '🇫🇷' : '🇬🇧' }}</span>
+          <span>{{ ('lang.' + lang) | translate }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>

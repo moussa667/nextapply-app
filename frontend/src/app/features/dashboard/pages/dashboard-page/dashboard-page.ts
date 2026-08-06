@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import {
   ActionSummary,
@@ -27,15 +28,19 @@ import { ApplicationStatusBadge } from '../../../applications/components/applica
     PageHeader,
     RouterLink,
     StatCard,
+    TranslatePipe,
   ],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.css',
 })
 export class DashboardPage implements OnInit {
   private readonly applicationsService = inject(ApplicationsService);
+  private readonly translate = inject(TranslateService);
 
   readonly summary = signal<DashboardSummary | null>(null);
   readonly loading = signal(true);
+  readonly refreshing = signal(false);
+  readonly hasLoadedOnce = signal(false);
   readonly errorMessage = signal('');
 
   readonly priorityActions = computed(() => this.summary()?.priorityActions ?? []);
@@ -51,20 +56,35 @@ export class DashboardPage implements OnInit {
   }
 
   loadSummary(showLoading = true): void {
-    if (showLoading) {
+    const hasSnapshot = this.hasLoadedOnce();
+
+    if (showLoading && !hasSnapshot) {
       this.loading.set(true);
+    } else if (showLoading) {
+      this.refreshing.set(true);
     }
 
     this.errorMessage.set('');
 
     this.applicationsService
       .getDashboardSummary()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+          this.refreshing.set(false);
+        }),
+      )
       .subscribe({
-        next: (summary) => this.summary.set(summary),
+        next: (summary) => {
+          this.summary.set(summary);
+          this.hasLoadedOnce.set(true);
+        },
         error: () => {
-          this.summary.set(null);
-          this.errorMessage.set('Impossible de charger le dashboard pour le moment.');
+          this.errorMessage.set(
+            hasSnapshot
+              ? this.translate.instant('dashboard.errorRefresh')
+              : this.translate.instant('dashboard.errorLoad'),
+          );
         },
       });
   }

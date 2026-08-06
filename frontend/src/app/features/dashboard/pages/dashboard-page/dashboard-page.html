@@ -1,59 +1,79 @@
 <main class="app-page dashboard-page">
   <section class="dashboard-shell page-stack">
     <app-page-header
-      eyebrow="Pilotage"
-      title="Dashboard"
-      description="Une vue synthétique pour prioriser les actions, surveiller le pipeline et rouvrir rapidement les dossiers utiles."
+      [eyebrow]="'dashboard.eyebrow' | translate"
+      [title]="'dashboard.title' | translate"
+      [description]="'dashboard.description' | translate"
     >
-      <a class="quiet-button" routerLink="/actions">Ouvrir les actions</a>
-      <button class="primary-button" type="button" (click)="loadSummary()">Rafraîchir</button>
+      <a class="quiet-button" routerLink="/actions">
+        <i class="pi pi-bolt" aria-hidden="true"></i>
+        {{ 'dashboard.openActions' | translate }}
+      </a>
+      <button
+        class="primary-button"
+        type="button"
+        [disabled]="loading() || refreshing()"
+        (click)="loadSummary()"
+      >
+        <i class="pi pi-refresh" aria-hidden="true"></i>
+        {{ (loading() || refreshing() ? 'dashboard.refreshing' : 'dashboard.refresh') | translate }}
+      </button>
     </app-page-header>
 
     @if (errorMessage()) {
       <p class="form-error">{{ errorMessage() }}</p>
     }
 
-    @if (loading()) {
+    @if (loading() && !hasLoadedOnce()) {
       <section class="panel state-card">
-        <p>Chargement du dashboard...</p>
+        <p>{{ 'dashboard.loading' | translate }}</p>
+      </section>
+    } @else if (errorMessage() && !hasLoadedOnce()) {
+      <section class="panel state-card state-card--error">
+        <p>{{ errorMessage() }}</p>
+        <div class="state-card-actions">
+          <button class="primary-button compact" type="button" (click)="loadSummary()">
+            {{ 'dashboard.retry' | translate }}
+          </button>
+        </div>
       </section>
     } @else if (summary(); as current) {
-      <section class="metrics-grid" aria-label="Indicateurs du dashboard">
+      <section class="metrics-grid" [attr.aria-label]="'dashboard.title' | translate">
         <app-stat-card
           class="metric-card metric-card--primary"
-          label="Candidatures actives"
+          [label]="'dashboard.stats.activeApplications' | translate"
           [value]="current.activeApplications"
-          helper="pipeline en cours"
+          [helper]="'dashboard.stats.activeHelper' | translate"
         />
         <app-stat-card
           class="metric-card"
-          label="Entretiens / tests"
+          [label]="'dashboard.stats.interviews' | translate"
           [value]="current.interviewPipelineCount"
-          helper="dossiers qui avancent"
+          [helper]="'dashboard.stats.interviewsHelper' | translate"
         />
         <app-stat-card
           class="metric-card"
-          label="Relances bloquees"
+          [label]="'dashboard.stats.blockedFollowUps' | translate"
           [value]="current.followUpBlockedCount"
-          helper="suivi desactive"
+          [helper]="'dashboard.stats.blockedHelper' | translate"
         />
         <app-stat-card
           class="metric-card metric-card--warning"
-          label="Actions en retard"
+          [label]="'dashboard.stats.overdueActions' | translate"
           [value]="current.overdueActionsCount"
-          helper="a traiter en priorite"
+          [helper]="'dashboard.stats.overdueHelper' | translate"
         />
         <app-stat-card
           class="metric-card metric-card--info"
-          label="Actions du jour"
+          [label]="'dashboard.stats.todayActions' | translate"
           [value]="current.todayActionsCount"
-          helper="dues aujourd'hui"
+          [helper]="'dashboard.stats.todayHelper' | translate"
         />
         <app-stat-card
           class="metric-card"
-          label="Archives"
+          [label]="'dashboard.stats.archived' | translate"
           [value]="current.archivedApplications"
-          helper="hors pipeline actif"
+          [helper]="'dashboard.stats.archivedHelper' | translate"
         />
       </section>
 
@@ -61,17 +81,20 @@
         <section class="panel board-panel">
           <div class="panel-header">
             <div class="panel-copy">
-              <p class="eyebrow">Priorite</p>
-              <h2>A traiter maintenant</h2>
-              <p>Les actions les plus utiles pour la prochaine session.</p>
+              <p class="eyebrow">{{ 'dashboard.priority.eyebrow' | translate }}</p>
+              <h2>{{ 'dashboard.priority.title' | translate }}</h2>
+              <p>{{ 'dashboard.priority.description' | translate }}</p>
             </div>
-            <a class="quiet-button compact" routerLink="/actions">Voir tout</a>
+            <a class="quiet-button compact" routerLink="/actions">
+              <i class="pi pi-arrow-right" aria-hidden="true"></i>
+              {{ 'dashboard.priority.viewAll' | translate }}
+            </a>
           </div>
 
           @if (priorityActions().length === 0) {
             <div class="panel-empty">
-              <strong>Aucune action urgente.</strong>
-              <p>Le backlog visible est propre pour le moment.</p>
+              <strong>{{ 'dashboard.priority.empty' | translate }}</strong>
+              <p>{{ 'dashboard.priority.emptyDesc' | translate }}</p>
             </div>
           } @else {
             <div class="priority-list">
@@ -86,36 +109,39 @@
                       <div class="priority-badges">
                         <app-badge tone="primary">{{ actionTypeLabel(action.actionType) }}</app-badge>
                         <app-badge [tone]="priorityTone(action)">
-                          {{ action.isOverdue ? 'En retard' : 'Aujourd’hui' }}
+                          {{ (action.isOverdue ? 'dashboard.priority.overdue' : 'dashboard.priority.today') | translate }}
                         </app-badge>
                       </div>
                     </div>
 
                     <dl class="priority-meta">
                       <div>
-                        <dt>Date</dt>
+                        <dt>{{ 'dashboard.priority.date' | translate }}</dt>
                         <dd>
                           @if (action.recommendedFor) {
                             {{ action.recommendedFor | date: 'mediumDate' }}
                           } @else {
-                            A planifier
+                            {{ 'dashboard.priority.notPlanned' | translate }}
                           }
                         </dd>
                       </div>
                       <div>
-                        <dt>Canal</dt>
-                        <dd>{{ action.channel ? actionChannelLabel(action.channel) : 'Non defini' }}</dd>
+                        <dt>{{ 'dashboard.priority.channel' | translate }}</dt>
+                        <dd>{{ action.channel ? actionChannelLabel(action.channel) : ('dashboard.priority.noChannel' | translate) }}</dd>
                       </div>
                     </dl>
 
                     <p class="priority-reasoning">
-                      {{ action.reasoningSummary || 'Action generee par le moteur metier de suivi.' }}
+                      {{ action.reasoningSummary || ('dashboard.priority.defaultReasoning' | translate) }}
                     </p>
                   </div>
 
-                  <a class="quiet-button compact" [routerLink]="['/applications', action.applicationId]">
-                    Ouvrir
-                  </a>
+                  <div class="priority-cta">
+                    <a class="quiet-button compact priority-link" [routerLink]="['/applications', action.applicationId]">
+                      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                      {{ 'dashboard.priority.viewFile' | translate }}
+                    </a>
+                  </div>
                 </article>
               }
             </div>
@@ -125,20 +151,26 @@
         <section class="panel board-panel">
           <div class="panel-header">
             <div class="panel-copy">
-              <p class="eyebrow">Pipeline</p>
-              <h2>Dossiers recents</h2>
-              <p>Les candidatures mises a jour le plus recemment.</p>
+              <p class="eyebrow">{{ 'dashboard.recent.eyebrow' | translate }}</p>
+              <h2>{{ 'dashboard.recent.title' | translate }}</h2>
+              <p>{{ 'dashboard.recent.description' | translate }}</p>
             </div>
-            <a class="quiet-button compact" routerLink="/applications">Voir le pipeline</a>
+            <a class="quiet-button compact" routerLink="/applications">
+              <i class="pi pi-briefcase" aria-hidden="true"></i>
+              {{ 'dashboard.recent.viewPipeline' | translate }}
+            </a>
           </div>
 
           @if (recentApplications().length === 0) {
             <app-empty-state
-              eyebrow="Pipeline"
-              title="Aucune candidature active."
-              description="Ajoute une candidature pour alimenter le dashboard et demarrer le suivi."
+              [eyebrow]="'dashboard.recent.emptyEyebrow' | translate"
+              [title]="'dashboard.recent.emptyTitle' | translate"
+              [description]="'dashboard.recent.emptyDesc' | translate"
             >
-              <a class="primary-button" routerLink="/applications/new">Nouvelle candidature</a>
+              <a class="primary-button" routerLink="/applications/new">
+                <i class="pi pi-plus" aria-hidden="true"></i>
+                {{ 'dashboard.recent.newApplication' | translate }}
+              </a>
             </app-empty-state>
           } @else {
             <div class="recent-list">
@@ -153,16 +185,17 @@
                   </div>
                   <dl class="recent-meta">
                     <div>
-                      <dt>Maj</dt>
+                      <dt>{{ 'dashboard.recent.updated' | translate }}</dt>
                       <dd>{{ application.updatedAt | date: 'mediumDate' }}</dd>
                     </div>
                     <div>
-                      <dt>Canal</dt>
-                      <dd>{{ application.channel || 'Non renseigne' }}</dd>
+                      <dt>{{ 'dashboard.recent.channel' | translate }}</dt>
+                      <dd>{{ application.channel || ('dashboard.recent.notFilled' | translate) }}</dd>
                     </div>
                   </dl>
                   <a class="quiet-button compact" [routerLink]="['/applications', application.id]">
-                    Voir le dossier
+                    <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                    {{ 'dashboard.recent.viewFile' | translate }}
                   </a>
                 </article>
               }
@@ -174,16 +207,16 @@
       <section class="panel board-panel">
         <div class="panel-header">
           <div class="panel-copy">
-            <p class="eyebrow">Lecture rapide</p>
-            <h2>Repartition des statuts</h2>
-            <p>Un apercu direct de la forme actuelle du pipeline actif.</p>
+            <p class="eyebrow">{{ 'dashboard.statusBreakdown.eyebrow' | translate }}</p>
+            <h2>{{ 'dashboard.statusBreakdown.title' | translate }}</h2>
+            <p>{{ 'dashboard.statusBreakdown.description' | translate }}</p>
           </div>
         </div>
 
         @if (statusBreakdown().length === 0) {
           <div class="panel-empty">
-            <strong>Aucun statut a afficher.</strong>
-            <p>Le dashboard alimentera cette zone a mesure que le pipeline se remplit.</p>
+            <strong>{{ 'dashboard.statusBreakdown.empty' | translate }}</strong>
+            <p>{{ 'dashboard.statusBreakdown.emptyDesc' | translate }}</p>
           </div>
         } @else {
           <div class="status-grid">

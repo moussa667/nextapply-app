@@ -1,0 +1,404 @@
+<section class="admin-view">
+  <app-page-header
+    [eyebrow]="'admin.dashboard.eyebrow' | translate"
+    [title]="'admin.dashboard.title' | translate"
+    [description]="'admin.dashboard.description' | translate"
+  >
+    <a class="quiet-button" routerLink="/admin/users">
+      <i class="pi pi-users" aria-hidden="true"></i>
+      {{ 'admin.dashboard.openUsers' | translate }}
+    </a>
+    <a class="quiet-button" routerLink="/admin/emails">
+      <i class="pi pi-send" aria-hidden="true"></i>
+      {{ 'admin.dashboard.openEmails' | translate }}
+    </a>
+    <button
+      class="primary-button"
+      type="button"
+      [disabled]="loading() || refreshing()"
+      (click)="loadDashboard()"
+    >
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+      {{ (loading() || refreshing() ? 'admin.common.refreshing' : 'admin.common.refresh') | translate }}
+    </button>
+  </app-page-header>
+
+  @if (errorMessage()) {
+    <p class="form-error">{{ errorMessage() }}</p>
+  }
+
+  @if (loading() && !hasLoadedOnce()) {
+    <section class="panel admin-state">
+      <p>{{ 'admin.dashboard.loading' | translate }}</p>
+    </section>
+  } @else if (errorMessage() && !hasLoadedOnce()) {
+    <section class="panel admin-state admin-state--error">
+      <p>{{ errorMessage() }}</p>
+      <div class="admin-inline-actions">
+        <button class="primary-button compact" type="button" (click)="loadDashboard()">
+          {{ 'admin.common.retry' | translate }}
+        </button>
+      </div>
+    </section>
+  } @else if (summary(); as currentSummary) {
+    <section class="admin-metrics" [attr.aria-label]="'admin.dashboard.title' | translate">
+      <app-stat-card
+        class="metric-card metric-card--primary"
+        [label]="'admin.dashboard.kpis.totalUsers' | translate"
+        [value]="currentSummary.kpis.totalUsers"
+        [helper]="'admin.dashboard.kpis.totalUsersHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.dashboard.kpis.newUsersToday' | translate"
+        [value]="currentSummary.kpis.newUsersToday"
+        [helper]="'admin.dashboard.kpis.newUsersTodayHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.dashboard.kpis.newUsersWeek' | translate"
+        [value]="currentSummary.kpis.newUsersThisWeek"
+        [helper]="'admin.dashboard.kpis.newUsersWeekHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--info"
+        [label]="'admin.dashboard.kpis.activeToday' | translate"
+        [value]="currentSummary.kpis.activeUsersToday"
+        [helper]="'admin.dashboard.kpis.activeTodayHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--info"
+        [label]="'admin.dashboard.kpis.activeWeek' | translate"
+        [value]="currentSummary.kpis.activeUsersSevenDays"
+        [helper]="'admin.dashboard.kpis.activeWeekHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--warning"
+        [label]="'admin.dashboard.kpis.unverified' | translate"
+        [value]="currentSummary.kpis.unverifiedUsers"
+        [helper]="'admin.dashboard.kpis.unverifiedHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--warning"
+        [label]="'admin.dashboard.kpis.suspended' | translate"
+        [value]="currentSummary.kpis.suspendedUsers"
+        [helper]="'admin.dashboard.kpis.suspendedHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.dashboard.kpis.applications' | translate"
+        [value]="currentSummary.kpis.totalApplications"
+        [helper]="'admin.dashboard.kpis.applicationsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.dashboard.kpis.actions' | translate"
+        [value]="currentSummary.kpis.totalActions"
+        [helper]="'admin.dashboard.kpis.actionsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.dashboard.kpis.dueToday' | translate"
+        [value]="currentSummary.kpis.actionsDueToday"
+        [helper]="'admin.dashboard.kpis.dueTodayHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--warning"
+        [label]="'admin.dashboard.kpis.overdue' | translate"
+        [value]="currentSummary.kpis.overdueActions"
+        [helper]="'admin.dashboard.kpis.overdueHelper' | translate"
+      />
+    </section>
+
+    <section class="panel admin-surface admin-cv-insights">
+      <div class="admin-section-copy">
+        <p class="eyebrow">{{ 'admin.dashboard.cvAnalysis.eyebrow' | translate }}</p>
+        <h2>{{ 'admin.dashboard.cvAnalysis.title' | translate }}</h2>
+        <p>{{ 'admin.dashboard.cvAnalysis.description' | translate }}</p>
+      </div>
+
+      <section class="admin-metrics admin-metrics--compact">
+        <app-stat-card
+          class="metric-card metric-card--primary"
+          [label]="'admin.dashboard.cvAnalysis.analyzedCvs' | translate"
+          [value]="currentSummary.cvAnalysis.analyzedCvCount"
+          [helper]="'admin.dashboard.cvAnalysis.analyzedCvsHelper' | translate"
+        />
+        <app-stat-card
+          class="metric-card"
+          [label]="'admin.dashboard.cvAnalysis.averageSuggestedSkills' | translate"
+          [value]="formatDecimal(currentSummary.cvAnalysis.averageSuggestedSkills)"
+          [helper]="'admin.dashboard.cvAnalysis.averageSuggestedSkillsHelper' | translate"
+        />
+        <app-stat-card
+          class="metric-card metric-card--success"
+          [label]="'admin.dashboard.cvAnalysis.confirmedRate' | translate"
+          [value]="formatPercent(currentSummary.cvAnalysis.confirmedSkillRate)"
+          [helper]="'admin.dashboard.cvAnalysis.confirmedRateHelper' | translate"
+        />
+        <app-stat-card
+          class="metric-card metric-card--warning"
+          [label]="'admin.dashboard.cvAnalysis.rejectedRate' | translate"
+          [value]="formatPercent(currentSummary.cvAnalysis.rejectedSkillRate)"
+          [helper]="'admin.dashboard.cvAnalysis.rejectedRateHelper' | translate"
+        />
+        <app-stat-card
+          class="metric-card metric-card--warning"
+          [label]="'admin.dashboard.cvAnalysis.manualAdds' | translate"
+          [value]="currentSummary.cvAnalysis.manualSkillsAddedAfterAnalysis"
+          [helper]="'admin.dashboard.cvAnalysis.manualAddsHelper' | translate"
+        />
+        <app-stat-card
+          class="metric-card metric-card--warning"
+          [label]="'admin.dashboard.cvAnalysis.zeroSkillAnalyses' | translate"
+          [value]="currentSummary.cvAnalysis.zeroSkillAnalyses"
+          [helper]="'admin.dashboard.cvAnalysis.zeroSkillAnalysesHelper' | translate"
+        />
+        <app-stat-card
+          class="metric-card"
+          [label]="'admin.dashboard.cvAnalysis.reanalysisUsers' | translate"
+          [value]="currentSummary.cvAnalysis.usersWhoReanalyzed"
+          [helper]="'admin.dashboard.cvAnalysis.reanalysisUsersHelper' | translate"
+        />
+      </section>
+
+      <p class="admin-caption">{{ 'admin.dashboard.cvAnalysis.note' | translate }}</p>
+    </section>
+
+    <section class="admin-board">
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.activity.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.activity.title' | translate }}</h2>
+          <p>{{ 'admin.dashboard.activity.description' | translate }}</p>
+        </div>
+
+        @if (activityRows().length === 0) {
+          <div class="admin-empty">
+            <strong>{{ 'admin.dashboard.activity.empty' | translate }}</strong>
+            <p>{{ 'admin.dashboard.activity.emptyDesc' | translate }}</p>
+          </div>
+        } @else {
+          <div class="admin-bars">
+            @for (row of activityRows(); track row.date) {
+              <article class="admin-bar-row">
+                <div class="admin-bar-head">
+                  <span>{{ row.date | date: 'mediumDate' }}</span>
+                  <span>{{ 'admin.dashboard.activity.values' | translate: { registrations: row.registrations, activeUsers: row.activeUsers } }}</span>
+                </div>
+
+                <div class="admin-metric-bars">
+                  <div class="admin-bar-track">
+                    <div class="admin-bar-fill" [style.width]="row.registrationsWidth"></div>
+                  </div>
+                  <div class="admin-bar-track">
+                    <div
+                      class="admin-bar-fill admin-bar-fill--secondary"
+                      [style.width]="row.activeUsersWidth"
+                    ></div>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.audit.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.audit.title' | translate }}</h2>
+          <p>{{ 'admin.dashboard.audit.description' | translate }}</p>
+        </div>
+
+        @if (auditEntries().length === 0) {
+          <div class="admin-empty">
+            <strong>{{ 'admin.dashboard.audit.empty' | translate }}</strong>
+            <p>{{ 'admin.dashboard.audit.emptyDesc' | translate }}</p>
+          </div>
+        } @else {
+          <div class="admin-list">
+            @for (entry of auditEntries(); track entry.id) {
+              <article class="admin-list-row">
+                <div class="admin-user-head">
+                  <strong>{{ auditLabelKey(entry.actionType) | translate }}</strong>
+                  <app-badge [tone]="auditTone(entry)">
+                    {{ entry.targetType === 'USER' ? ('admin.audit.targets.user' | translate) : ('admin.audit.targets.emailSegment' | translate) }}
+                  </app-badge>
+                </div>
+                <p class="admin-meta">
+                  {{ 'admin.dashboard.audit.by' | translate: { email: entry.adminEmail || 'system' } }}
+                </p>
+                <div class="admin-mini-meta">
+                  <span>{{ entry.createdAt | date: 'medium' }}</span>
+                  @if (entry.targetId) {
+                    <span>{{ 'admin.dashboard.audit.target' | translate: { id: entry.targetId } }}</span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </section>
+
+    <section class="admin-section-grid">
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.recent.registrationsEyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.recent.registrationsTitle' | translate }}</h2>
+          <p>{{ 'admin.dashboard.recent.registrationsDescription' | translate }}</p>
+        </div>
+
+        <div class="admin-list">
+          @for (user of currentSummary.recentRegistrations; track user.id) {
+            <article class="admin-list-row">
+              <div class="admin-user-head">
+                <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+                <app-badge [tone]="roleTone(user.role)">{{ roleLabelKey(user.role) | translate }}</app-badge>
+              </div>
+              <p>{{ user.email }}</p>
+              <div class="admin-badges">
+                <app-badge [tone]="verificationTone(user.emailVerified)">
+                  {{ (user.emailVerified ? 'admin.users.verified' : 'admin.users.unverified') | translate }}
+                </app-badge>
+                <app-badge [tone]="statusTone(user.suspended)">
+                  {{ (user.suspended ? 'admin.users.suspended' : 'admin.users.active') | translate }}
+                </app-badge>
+              </div>
+              <div class="admin-mini-meta">
+                <span>{{ user.createdAt | date: 'mediumDate' }}</span>
+              </div>
+            </article>
+          } @empty {
+            <div class="admin-empty">
+              <strong>{{ 'admin.dashboard.recent.empty' | translate }}</strong>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.recent.verifiedEyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.recent.verifiedTitle' | translate }}</h2>
+          <p>{{ 'admin.dashboard.recent.verifiedDescription' | translate }}</p>
+        </div>
+
+        <div class="admin-list">
+          @for (user of currentSummary.recentVerifiedUsers; track user.id) {
+            <article class="admin-list-row">
+              <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+              <p>{{ user.email }}</p>
+              <div class="admin-mini-meta">
+                <span>{{ user.emailVerifiedAt ? (user.emailVerifiedAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}</span>
+              </div>
+            </article>
+          } @empty {
+            <div class="admin-empty">
+              <strong>{{ 'admin.dashboard.recent.empty' | translate }}</strong>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.recent.activeEyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.recent.activeTitle' | translate }}</h2>
+          <p>{{ 'admin.dashboard.recent.activeDescription' | translate }}</p>
+        </div>
+
+        <div class="admin-list">
+          @for (user of currentSummary.recentActiveUsers; track user.id) {
+            <article class="admin-list-row">
+              <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+              <p>{{ user.email }}</p>
+              <div class="admin-mini-meta">
+                <span>{{ user.lastSeenAt ? (user.lastSeenAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}</span>
+              </div>
+            </article>
+          } @empty {
+            <div class="admin-empty">
+              <strong>{{ 'admin.dashboard.recent.empty' | translate }}</strong>
+            </div>
+          }
+        </div>
+      </section>
+    </section>
+
+    <section class="admin-board">
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.emails.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.emails.title' | translate }}</h2>
+          <p>{{ 'admin.dashboard.emails.description' | translate }}</p>
+        </div>
+
+        <div class="admin-list">
+          @for (log of currentSummary.recentAdminEmails; track log.id) {
+            <article class="admin-list-row">
+              <div class="admin-user-head">
+                <strong>{{ log.subject }}</strong>
+                <app-badge [tone]="log.status === 'FAILED' ? 'danger' : 'info'">
+                  {{ emailTargetLabelKey(log.targetType) | translate }}
+                </app-badge>
+              </div>
+              <p>
+                {{ log.recipientEmail || log.segmentName || ('admin.common.notAvailable' | translate) }}
+              </p>
+              <div class="admin-mini-meta">
+                <span>{{ log.sentAt | date: 'medium' }}</span>
+                @if (log.sentByEmail) {
+                  <span>{{ log.sentByEmail }}</span>
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="admin-empty">
+              <strong>{{ 'admin.dashboard.emails.empty' | translate }}</strong>
+              <p>{{ 'admin.dashboard.emails.emptyDesc' | translate }}</p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.dashboard.watchlist.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.dashboard.watchlist.title' | translate }}</h2>
+          <p>{{ 'admin.dashboard.watchlist.description' | translate }}</p>
+        </div>
+
+        @if (problemAccounts().length === 0) {
+          <div class="admin-empty">
+            <strong>{{ 'admin.dashboard.watchlist.empty' | translate }}</strong>
+            <p>{{ 'admin.dashboard.watchlist.emptyDesc' | translate }}</p>
+          </div>
+        } @else {
+          <div class="admin-list">
+            @for (user of problemAccounts(); track user.id) {
+              <article class="admin-list-row">
+                <div class="admin-user-head">
+                  <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+                  <a class="quiet-button compact" [routerLink]="['/admin/users', user.id]">
+                    {{ 'admin.dashboard.watchlist.open' | translate }}
+                  </a>
+                </div>
+                <p>{{ user.email }}</p>
+                <div class="admin-badges">
+                  @if (!user.emailVerified) {
+                    <app-badge tone="warning">{{ 'admin.users.unverified' | translate }}</app-badge>
+                  }
+                  @if (user.suspended) {
+                    <app-badge tone="danger">{{ 'admin.users.suspended' | translate }}</app-badge>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </section>
+  }
+</section>

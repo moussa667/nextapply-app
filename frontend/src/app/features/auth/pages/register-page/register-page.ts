@@ -10,21 +10,26 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../../../../core/services/auth.service';
+import { LangSwitcher } from '../../../../shared/ui/lang-switcher/lang-switcher';
 
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, LangSwitcher],
   templateUrl: './register-page.html',
   styleUrl: './register-page.css',
 })
 export class RegisterPage {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly translate = inject(TranslateService);
 
   readonly submitting = signal(false);
   readonly errorMessage = signal('');
+  readonly passwordVisible = signal(false);
+  readonly confirmPasswordVisible = signal(false);
 
   readonly form = new FormGroup(
     {
@@ -65,11 +70,22 @@ export class RegisterPage {
       .register(this.form.getRawValue())
       .pipe(finalize(() => this.submitting.set(false)))
       .subscribe({
-        next: () => void this.router.navigate(['/profile']),
+        next: (response) =>
+          void this.router.navigate([response.user.emailVerified ? '/profile' : '/verify-email']),
         error: (error: unknown) => {
-          this.errorMessage.set(readErrorMessage(error, 'Impossible de créer le compte.'));
+          this.errorMessage.set(
+            readErrorMessage(error, this.translate.instant('auth.register.error')),
+          );
         },
       });
+  }
+
+  togglePasswordVisibility(): void {
+    this.passwordVisible.update((value) => !value);
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.confirmPasswordVisible.update((value) => !value);
   }
 }
 

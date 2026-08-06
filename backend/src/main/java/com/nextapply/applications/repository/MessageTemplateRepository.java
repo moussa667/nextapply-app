@@ -58,4 +58,6 @@ public interface MessageTemplateRepository extends JpaRepository<MessageTemplate
             @Param("templateId") UUID templateId,
             @Param("user") User user
     );
+
+    void deleteAllByUser(User user);
 }

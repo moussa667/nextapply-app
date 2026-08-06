@@ -3,6 +3,7 @@ package com.nextapply.applications.controller;
 import com.nextapply.applications.dto.InAppReminderResponse;
 import com.nextapply.applications.dto.InAppRemindersResponse;
 import com.nextapply.applications.service.reminder.ActionReminderService;
+import com.nextapply.applications.service.reminder.ReminderQueryService;
 import com.nextapply.users.entity.User;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -19,10 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReminderController {
 
     private final ActionReminderService actionReminderService;
+    private final ReminderQueryService reminderQueryService;
 
     @GetMapping("/in-app")
     public InAppRemindersResponse getUnreadInAppReminders(@AuthenticationPrincipal User currentUser) {
-        return actionReminderService.getUnreadInAppReminders(currentUser);
+        return reminderQueryService.getUnreadInAppReminders(currentUser);
     }
 
     @PatchMapping("/{reminderId}/read")

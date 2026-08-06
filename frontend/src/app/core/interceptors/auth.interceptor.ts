@@ -44,12 +44,12 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       );
 
       return refreshRequest$.pipe(
-        switchMap((response) => next(withAccessToken(request, response.accessToken, true))),
         catchError((refreshError: unknown) => {
           authService.clearSession();
           void router.navigate(['/login']);
           return throwError(() => refreshError);
         }),
+        switchMap((response) => next(withAccessToken(request, response.accessToken, true))),
       );
     }),
   );

@@ -1,8 +1,13 @@
 package com.nextapply.users.entity;
 
 import com.nextapply.auth.entity.RefreshToken;
+import com.nextapply.shared.persistence.StringListJsonConverter;
+import com.nextapply.users.enums.UserRole;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -42,6 +47,38 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 50)
+    private UserRole role = UserRole.USER;
+
+    @Column(name = "is_suspended", nullable = false)
+    private boolean suspended;
+
+    @Column(name = "suspended_at")
+    private Instant suspendedAt;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
+    @Column(name = "email_verified_at")
+    private Instant emailVerifiedAt;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    @Column(name = "last_seen_at")
+    private Instant lastSeenAt;
+
+    @Convert(converter = StringListJsonConverter.class)
+    @Column(name = "main_skills", columnDefinition = "TEXT")
+    private List<String> mainSkills = new ArrayList<>();
+
+    @Column(name = "professional_title", length = 150)
+    private String professionalTitle;
+
+    @Column(name = "professional_summary", columnDefinition = "TEXT")
+    private String professionalSummary;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -61,5 +98,9 @@ public class User {
     @PreUpdate
     void onUpdate() {
         updatedAt = Instant.now();
+    }
+
+    public boolean canAuthenticate() {
+        return active && !suspended;
     }
 }

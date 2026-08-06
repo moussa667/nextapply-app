@@ -22,13 +22,47 @@
   padding: var(--space-card);
 }
 
+.application-form .form-field {
+  gap: 0.5rem;
+}
+
+.application-form .form-field input,
+.application-form .form-field select {
+  min-height: 3.35rem;
+  padding: 0.84rem 1rem;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.application-form .form-field select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6.5 8 10.5 12 6.5' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 0.9rem;
+  padding-right: 2.9rem;
+}
+
+.application-form .form-field textarea {
+  min-height: 11rem;
+  padding: 0.95rem 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
 .form-section {
   display: grid;
   gap: 1rem;
 }
 
+.section-heading {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .section-heading h2 {
-  margin: 0.25rem 0 0;
+  margin: 0;
   color: var(--text-primary);
   font-size: 1.25rem;
   font-weight: 800;
@@ -38,6 +72,7 @@
 .form-grid {
   display: grid;
   gap: 1rem;
+  align-items: start;
 }
 
 .two-columns {
@@ -46,6 +81,315 @@
 
 .three-columns {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.form-row-hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.follow-up-signals {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.personalization-panel {
+  display: grid;
+  gap: 1.15rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  padding: 1.1rem;
+}
+
+.cv-picker-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.personalization-copy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.personalization-copy strong {
+  color: var(--text-primary);
+}
+
+.personalization-copy p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.skill-option-list,
+.skill-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.skill-toggle,
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 0 0.85rem;
+}
+
+.skill-toggle.active {
+  border-color: rgba(29, 78, 216, 0.25);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.skill-toggle.replaceable {
+  border-color: rgba(29, 78, 216, 0.22);
+  background: rgba(29, 78, 216, 0.06);
+}
+
+.skill-toggle.replaceable:hover {
+  border-color: rgba(29, 78, 216, 0.34);
+  background: rgba(29, 78, 216, 0.1);
+}
+
+.skill-chip {
+  background: var(--bg-subtle);
+}
+
+.skill-chip--ghost {
+  background: transparent;
+  cursor: default;
+}
+
+.skill-chip i {
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+}
+
+.skill-editor-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.65rem;
+}
+
+.analysis-side-note {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 0.95rem;
+}
+
+.analysis-side-note strong,
+.analysis-block strong,
+.analysis-metric strong {
+  color: var(--text-primary);
+}
+
+.analysis-side-note p,
+.analysis-block p,
+.analysis-hint,
+.analysis-metric span {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.analysis-inline-tip {
+  color: var(--primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.analysis-toolbar {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.analysis-results {
+  display: grid;
+  gap: 1rem;
+}
+
+.analysis-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.analysis-metric {
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 0.9rem;
+}
+
+.analysis-metric strong {
+  font-size: 1.4rem;
+}
+
+.analysis-block {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.analysis-hint--warning {
+  color: var(--warning, #b45309);
+}
+
+.analysis-hint--info {
+  color: var(--info, #1d4ed8);
+}
+
+.cv-review-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.48);
+  padding: 1.5rem;
+}
+
+.cv-review-modal {
+  display: grid;
+  gap: 1rem;
+  width: min(64rem, 100%);
+  max-height: min(88vh, 56rem);
+  overflow: auto;
+  padding: var(--space-card);
+}
+
+.cv-review-modal-header,
+.cv-review-section-heading,
+.cv-review-modal-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cv-review-selected {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  padding: 0.95rem 1rem;
+}
+
+.cv-review-selected strong,
+.cv-review-section-heading strong,
+.cv-review-skill-copy strong {
+  color: var(--text-primary);
+}
+
+.cv-review-selected span,
+.cv-review-section-heading p,
+.cv-review-skill-copy small {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.cv-review-section {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cv-review-skill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.cv-review-skill-card {
+  display: grid;
+  gap: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  padding: 0.95rem;
+}
+
+.cv-review-skill-copy,
+.cv-review-skill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.cv-review-skill-copy {
+  flex-direction: column;
+}
+
+.cv-review-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.advanced-panel {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.advanced-panel summary {
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: 700;
+  list-style: none;
+  padding: 0.95rem 1rem;
+}
+
+.advanced-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.advanced-panel-body {
+  display: grid;
+  gap: 1rem;
+  border-top: 1px solid var(--border-subtle);
+  padding: 1rem;
+}
+
+.follow-up-signals-copy {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.follow-up-signals-copy h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.follow-up-signals-copy .form-row-hint {
+  margin: 0;
+}
+
+.compact-checklist {
+  display: grid;
+  gap: 0.85rem;
 }
 
 .checkbox-card {
@@ -89,12 +433,23 @@
 }
 
 @media (max-width: 780px) {
+  .analysis-metrics,
+  .cv-review-metrics,
+  .cv-review-skill-grid,
   .two-columns,
   .three-columns {
     grid-template-columns: 1fr;
   }
 
-  .form-actions {
+  .skill-editor-row,
+  .cv-picker-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions,
+  .cv-review-modal-header,
+  .cv-review-section-heading,
+  .cv-review-modal-footer {
     align-items: stretch;
     flex-direction: column-reverse;
   }

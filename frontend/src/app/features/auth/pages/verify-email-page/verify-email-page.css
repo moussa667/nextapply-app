@@ -38,3 +38,38 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+.verify-detail,
+.verify-note {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  padding: 0.95rem 1rem;
+}
+
+.verify-detail strong,
+.verify-note strong {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.verify-detail span,
+.verify-note p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.verify-note {
+  border-color: rgba(180, 83, 9, 0.2);
+  background: var(--warning-soft);
+}
+
+@media (max-width: 620px) {
+  .verify-actions {
+    flex-direction: column;
+  }
+}

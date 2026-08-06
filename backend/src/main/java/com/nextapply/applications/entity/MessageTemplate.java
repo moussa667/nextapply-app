@@ -52,6 +52,9 @@ public class MessageTemplate {
     @Column(name = "body_template", nullable = false, columnDefinition = "TEXT")
     private String bodyTemplate;
 
+    @Column(name = "template_key", length = 100)
+    private String templateKey;
+
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 

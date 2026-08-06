@@ -1,74 +1,126 @@
 <main class="app-page register-page">
+  <div class="auth-topbar">
+    <app-lang-switcher />
+  </div>
+
   <section class="auth-shell">
     <div class="auth-copy">
       <a class="brand-mark" routerLink="/">NextApply</a>
-      <p class="eyebrow">Création de compte</p>
-      <h1>Démarre ton suivi proprement.</h1>
-      <p>
-        Crée ton espace candidat et commence à organiser tes candidatures dans un tracker simple.
-      </p>
+      <p class="eyebrow">{{ 'auth.register.copyEyebrow' | translate }}</p>
+      <h1>{{ 'auth.register.copyTitle' | translate }}</h1>
+      <p>{{ 'auth.register.copySubtitle' | translate }}</p>
       <div class="auth-proof panel">
-        <strong>Prêt pour le Sprint 2</strong>
-        <span>Ton compte sera directement connecté au pipeline de candidatures.</span>
+        <strong>{{ 'auth.register.proofTitle' | translate }}</strong>
+        <span>{{ 'auth.register.proofText' | translate }}</span>
       </div>
     </div>
 
     <form class="panel auth-card" [formGroup]="form" (ngSubmit)="submit()">
       <div>
-        <p class="eyebrow">Register</p>
-        <h2>Créer un compte</h2>
-        <p>Quelques informations suffisent pour initialiser ton profil.</p>
+        <p class="eyebrow">{{ 'auth.register.formEyebrow' | translate }}</p>
+        <h2>{{ 'auth.register.formTitle' | translate }}</h2>
+        <p>{{ 'auth.register.formSubtitle' | translate }}</p>
       </div>
+
+      <p class="form-meta-hint">
+        <span class="required-indicator">*</span>
+        {{ 'auth.register.requiredHint' | translate }}
+      </p>
 
       <div class="name-grid">
         <label class="form-field">
-          <span>Prénom</span>
-          <input type="text" formControlName="firstName" autocomplete="given-name" placeholder="Moussa" />
+          <span>{{ 'auth.register.firstName' | translate }} <span class="required-indicator">*</span></span>
+          <input
+            type="text"
+            formControlName="firstName"
+            autocomplete="given-name"
+            [placeholder]="'auth.register.firstNamePlaceholder' | translate"
+          />
           @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
-            <small class="field-error">Prénom requis.</small>
+            <small class="field-error">{{ 'auth.register.firstNameError' | translate }}</small>
           }
         </label>
 
         <label class="form-field">
-          <span>Nom</span>
-          <input type="text" formControlName="lastName" autocomplete="family-name" placeholder="Bouare" />
+          <span>{{ 'auth.register.lastName' | translate }} <span class="required-indicator">*</span></span>
+          <input
+            type="text"
+            formControlName="lastName"
+            autocomplete="family-name"
+            [placeholder]="'auth.register.lastNamePlaceholder' | translate"
+          />
           @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
-            <small class="field-error">Nom requis.</small>
+            <small class="field-error">{{ 'auth.register.lastNameError' | translate }}</small>
           }
         </label>
       </div>
 
       <label class="form-field">
-        <span>Email</span>
-        <input type="email" formControlName="email" autocomplete="email" placeholder="user@example.com" />
+        <span>{{ 'auth.register.email' | translate }} <span class="required-indicator">*</span></span>
+        <input
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [placeholder]="'auth.register.emailPlaceholder' | translate"
+        />
         @if (form.controls.email.touched && form.controls.email.invalid) {
-          <small class="field-error">Entre un email valide.</small>
+          <small class="field-error">{{ 'auth.register.emailError' | translate }}</small>
         }
       </label>
 
       <label class="form-field">
-        <span>Mot de passe</span>
-        <input
-          type="password"
-          formControlName="password"
-          autocomplete="new-password"
-          placeholder="8 caractères minimum"
-        />
+        <span>{{ 'auth.register.password' | translate }} <span class="required-indicator">*</span></span>
+        <div class="password-input-row">
+          <input
+            [type]="passwordVisible() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            [placeholder]="'auth.register.passwordPlaceholder' | translate"
+          />
+          <button
+            class="password-toggle"
+            type="button"
+            [attr.aria-label]="(passwordVisible() ? 'auth.register.hidePassword' : 'auth.register.showPassword') | translate"
+            (click)="togglePasswordVisibility()"
+          >
+            <i
+              class="pi"
+              [class.pi-eye]="!passwordVisible()"
+              [class.pi-eye-slash]="passwordVisible()"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
         @if (form.controls.password.touched && form.controls.password.invalid) {
-          <small class="field-error">8 caractères minimum.</small>
+          <small class="field-error">{{ 'auth.register.passwordError' | translate }}</small>
         }
       </label>
 
       <label class="form-field">
-        <span>Confirmer le mot de passe</span>
-        <input
-          type="password"
-          formControlName="confirmPassword"
-          autocomplete="new-password"
-          placeholder="Répète le mot de passe"
-        />
+        <span>{{ 'auth.register.confirmPassword' | translate }} <span class="required-indicator">*</span></span>
+        <div class="password-input-row">
+          <input
+            [type]="confirmPasswordVisible() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            [placeholder]="'auth.register.confirmPasswordPlaceholder' | translate"
+          />
+          <button
+            class="password-toggle"
+            type="button"
+            [attr.aria-label]="(confirmPasswordVisible() ? 'auth.register.hideConfirmPassword' : 'auth.register.showConfirmPassword') | translate"
+            (click)="toggleConfirmPasswordVisibility()"
+          >
+            <i
+              class="pi"
+              [class.pi-eye]="!confirmPasswordVisible()"
+              [class.pi-eye-slash]="confirmPasswordVisible()"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </div>
         @if (form.controls.confirmPassword.touched && form.hasError('passwordMismatch')) {
-          <small class="field-error">Les mots de passe ne correspondent pas.</small>
+          <small class="field-error">{{ 'auth.register.passwordMismatch' | translate }}</small>
         }
       </label>
 
@@ -76,13 +128,13 @@
         <p class="form-error">{{ errorMessage() }}</p>
       }
 
-      <button class="primary-button" type="submit" [disabled]="submitting()">
-        {{ submitting() ? 'Création...' : 'Créer le compte' }}
+      <button class="primary-button" type="submit" [disabled]="submitting() || form.invalid">
+        {{ (submitting() ? 'auth.register.submitting' : 'auth.register.submit') | translate }}
       </button>
 
       <p class="auth-switch">
-        Déjà inscrit ?
-        <a routerLink="/login">Se connecter</a>
+        {{ 'auth.register.alreadyAccount' | translate }}
+        <a routerLink="/login">{{ 'auth.register.login' | translate }}</a>
       </p>
     </form>
   </section>

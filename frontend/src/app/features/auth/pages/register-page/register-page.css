@@ -1,6 +1,13 @@
 .register-page {
+  position: relative;
   display: grid;
   align-items: center;
+}
+
+.auth-topbar {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.5rem;
 }
 
 .auth-shell {

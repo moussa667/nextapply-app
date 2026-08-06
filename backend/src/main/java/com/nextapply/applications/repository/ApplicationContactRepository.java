@@ -16,5 +16,15 @@ public interface ApplicationContactRepository extends JpaRepository<ApplicationC
 
     Optional<ApplicationContact> findFirstByApplicationAndPrimaryContactTrueOrderByCreatedAtAsc(Application application);
 
+    List<ApplicationContact> findAllByApplication_UserAndApplication_CompanyNameIgnoreCaseAndApplication_IdNotOrderByPrimaryContactDescUpdatedAtDesc(
+            User user,
+            String companyName,
+            UUID applicationId
+    );
+
     boolean existsByApplication(Application application);
+
+    long countByApplication_User(User user);
+
+    void deleteAllByApplication_User(User user);
 }

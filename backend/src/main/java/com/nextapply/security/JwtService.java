@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nextapply.users.entity.User;
+import com.nextapply.users.enums.UserRole;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -51,6 +52,7 @@ public class JwtService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("sub", user.getId().toString());
         payload.put("email", user.getEmail());
+        payload.put("role", user.getRole() == null ? UserRole.USER.name() : user.getRole().name());
         payload.put("type", TOKEN_TYPE);
         payload.put("iat", now.getEpochSecond());
         payload.put("exp", expiresAt.getEpochSecond());

@@ -6,6 +6,7 @@ import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
+import com.nextapply.applications.service.reminder.ActionReminderService;
 import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
 import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import com.nextapply.applications.service.recommendation.NudgeRecommendationService;
@@ -26,6 +27,7 @@ public class ActionSyncService {
     private final NudgeRecommendationService nudgeRecommendationService;
     private final FollowUpContinuationService followUpContinuationService;
     private final FutureActionCancellationService futureActionCancellationService;
+    private final ActionReminderService actionReminderService;
 
     @Transactional
     public void syncActiveApplications(User currentUser) {
@@ -35,22 +37,29 @@ public class ActionSyncService {
 
     @Transactional
     public void syncApplication(Application application) {
-        Optional<String> blockingReason = followUpPolicyService.findBlockingReason(application);
+        if (application == null || application.getId() == null) {
+            return;
+        }
+
+        Application lockedApplication = applicationRepository.findByIdForUpdate(application.getId())
+                .orElse(application);
+
+        Optional<String> blockingReason = followUpPolicyService.findBlockingReason(lockedApplication);
         if (blockingReason.isPresent()) {
-            futureActionCancellationService.cancelPendingActions(application, blockingReason.get());
+            futureActionCancellationService.cancelPendingActions(lockedApplication, blockingReason.get());
             return;
         }
 
         Optional<ActionRecommendationCandidate> formalCandidate = followUpPolicyService.findNextFormalFollowUp(
-                application
+                lockedApplication
         );
         Optional<ActionRecommendationCandidate> nudgeCandidate = nudgeRecommendationService.recommendNudge(
-                application,
+                lockedApplication,
                 formalCandidate.map(ActionRecommendationCandidate::recommendedFor).orElse(null)
         );
 
-        reconcileFormalFollowUps(application, formalCandidate);
-        reconcileNudge(application, nudgeCandidate);
+        reconcileFormalFollowUps(lockedApplication, formalCandidate);
+        reconcileNudge(lockedApplication, nudgeCandidate);
     }
 
     private void reconcileFormalFollowUps(
@@ -124,8 +133,12 @@ public class ActionSyncService {
         action.setSkippedAt(null);
         action.setCanceledAt(null);
         action.setCanceledByRule(false);
+        action.setUsedMessageTemplateId(null);
+        action.setMessageSubjectSnapshot(null);
+        action.setMessageBodySnapshot(null);
 
         ApplicationAction savedAction = actionRepository.saveAndFlush(action);
+        actionReminderService.syncRemindersForAction(savedAction);
         pendingActions.stream()
                 .skip(1)
                 .forEach(duplicate -> futureActionCancellationService.cancelPendingAction(

@@ -1,32 +1,43 @@
 <main class="app-page actions-page">
   <section class="actions-shell page-stack">
     <app-page-header
-      eyebrow="Rythme quotidien"
-      title="Actions du jour"
-      description="Une vue exécutable pour traiter les relances dues, gérer les retards et ouvrir directement le bon dossier."
+      [eyebrow]="'actions.eyebrow' | translate"
+      [title]="'actions.title' | translate"
+      [description]="'actions.description' | translate"
     >
-      <a class="quiet-button" routerLink="/applications">Voir le pipeline</a>
-      <button class="primary-button" type="button" (click)="loadActions()">Rafraîchir</button>
+      <a class="quiet-button" routerLink="/applications">
+        <i class="pi pi-briefcase" aria-hidden="true"></i>
+        {{ 'actions.viewPipeline' | translate }}
+      </a>
+      <button
+        class="primary-button"
+        type="button"
+        [disabled]="loading() || refreshing()"
+        (click)="loadActions()"
+      >
+        <i class="pi pi-refresh" aria-hidden="true"></i>
+        {{ (loading() || refreshing() ? 'actions.refreshing' : 'actions.refresh') | translate }}
+      </button>
     </app-page-header>
 
-    <section class="metrics-grid" aria-label="Indicateurs des actions">
+    <section class="metrics-grid" [attr.aria-label]="'actions.title' | translate">
       <app-stat-card
         class="metric-card metric-card--warning"
-        label="En retard"
+        [label]="'actions.stats.overdue' | translate"
         [value]="overdueCount()"
-        helper="à traiter en priorité"
+        [helper]="'actions.stats.overdueHelper' | translate"
       />
       <app-stat-card
         class="metric-card metric-card--primary"
-        label="Aujourd’hui"
+        [label]="'actions.stats.today' | translate"
         [value]="todayCount()"
-        helper="actions dues ce jour"
+        [helper]="'actions.stats.todayHelper' | translate"
       />
       <app-stat-card
         class="metric-card"
-        label="Charge visible"
+        [label]="'actions.stats.total' | translate"
         [value]="totalVisible()"
-        helper="actions ouvertes dans cette vue"
+        [helper]="'actions.stats.totalHelper' | translate"
       />
     </section>
 
@@ -38,34 +49,43 @@
       <p class="form-error">{{ errorMessage() }}</p>
     }
 
-    @if (loading()) {
+    @if (loading() && !hasLoadedOnce()) {
       <section class="panel state-card">
-        <p>Chargement des actions du jour...</p>
+        <p>{{ 'actions.loading' | translate }}</p>
+      </section>
+    } @else if (errorMessage() && !hasLoadedOnce()) {
+      <section class="panel state-card state-card--error">
+        <p>{{ errorMessage() }}</p>
+        <div class="state-card-actions">
+          <button class="primary-button compact" type="button" (click)="loadActions()">
+            {{ 'actions.retry' | translate }}
+          </button>
+        </div>
       </section>
     } @else if (totalVisible() === 0) {
       <app-empty-state
-        eyebrow="Aujourd’hui"
-        title="Aucune action à traiter."
-        description="Ton espace quotidien est vide pour le moment. Reviens plus tard ou consulte les candidatures pour garder le pipeline à jour."
+        [eyebrow]="'actions.empty.eyebrow' | translate"
+        [title]="'actions.empty.title' | translate"
+        [description]="'actions.empty.description' | translate"
       >
-        <a class="quiet-button" routerLink="/applications">Ouvrir les candidatures</a>
+        <a class="quiet-button" routerLink="/applications">{{ 'actions.empty.viewApplications' | translate }}</a>
       </app-empty-state>
     } @else {
       <section class="actions-board">
         <section class="panel action-group action-group--overdue">
           <div class="group-header">
             <div class="group-copy">
-              <p class="eyebrow">Priorité</p>
-              <h2>En retard</h2>
-              <p>Les actions qui dépassent leur date recommandée.</p>
+              <p class="eyebrow">{{ 'actions.overdue.eyebrow' | translate }}</p>
+              <h2>{{ 'actions.overdue.title' | translate }}</h2>
+              <p>{{ 'actions.overdue.description' | translate }}</p>
             </div>
             <app-badge tone="warning">{{ overdueCount() }}</app-badge>
           </div>
 
           @if (overdueActions().length === 0) {
             <div class="action-empty">
-              <strong>Rien en retard.</strong>
-              <p>Le backlog critique est sous contrôle.</p>
+              <strong>{{ 'actions.overdue.empty' | translate }}</strong>
+              <p>{{ 'actions.overdue.emptyDesc' | translate }}</p>
             </div>
           } @else {
             <div class="daily-actions-list">
@@ -79,35 +99,36 @@
                       </div>
                       <div class="daily-action-badges">
                         <app-badge tone="primary">{{ actionTypeLabel(action.actionType) }}</app-badge>
-                        <app-badge tone="warning">En retard</app-badge>
+                        <app-badge tone="warning">{{ 'actions.row.overdueBadge' | translate }}</app-badge>
                       </div>
                     </div>
 
                     <dl class="daily-action-meta">
                       <div>
-                        <dt>Date recommandée</dt>
+                        <dt>{{ 'actions.row.recommendedDate' | translate }}</dt>
                         <dd>
                           @if (action.recommendedFor) {
                             {{ action.recommendedFor | date: 'mediumDate' }}
                           } @else {
-                            À planifier
+                            {{ 'actions.row.notPlanned' | translate }}
                           }
                         </dd>
                       </div>
                       <div>
-                        <dt>Canal suggéré</dt>
+                        <dt>{{ 'actions.row.suggestedChannel' | translate }}</dt>
                         <dd>{{ formatActionChannel(action.channel) }}</dd>
                       </div>
                     </dl>
 
                     <p class="daily-action-reasoning">
-                      {{ action.reasoningSummary || 'Action générée automatiquement par le moteur métier.' }}
+                      {{ 'actions.row.defaultReasoning' | translate }}
                     </p>
                   </div>
 
                   <div class="daily-action-side">
                     <a class="quiet-button compact" [routerLink]="['/applications', action.applicationId]">
-                      Ouvrir la candidature
+                      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                      {{ 'actions.row.openApplication' | translate }}
                     </a>
                     <div class="daily-action-buttons">
                       <button
@@ -116,7 +137,7 @@
                         [disabled]="busyId() === action.id"
                         (click)="updateAction(action, 'done')"
                       >
-                        {{ busyId() === action.id ? 'Mise à jour...' : 'DONE' }}
+                        {{ (busyId() === action.id ? 'actions.row.updating' : 'actions.row.done') | translate }}
                       </button>
                       <button
                         class="quiet-button compact"
@@ -124,7 +145,7 @@
                         [disabled]="busyId() === action.id"
                         (click)="updateAction(action, 'skipped')"
                       >
-                        SKIPPED
+                        {{ 'actions.row.skip' | translate }}
                       </button>
                       <button
                         class="ghost-button compact"
@@ -132,7 +153,7 @@
                         [disabled]="busyId() === action.id"
                         (click)="updateAction(action, 'canceled')"
                       >
-                        CANCELED
+                        {{ 'actions.row.cancel' | translate }}
                       </button>
                     </div>
                   </div>
@@ -145,17 +166,17 @@
         <section class="panel action-group">
           <div class="group-header">
             <div class="group-copy">
-              <p class="eyebrow">Execution</p>
-              <h2>À faire aujourd’hui</h2>
-              <p>Les actions planifiées pour aujourd’hui, prêtes à être traitées.</p>
+              <p class="eyebrow">{{ 'actions.todaySection.eyebrow' | translate }}</p>
+              <h2>{{ 'actions.todaySection.title' | translate }}</h2>
+              <p>{{ 'actions.todaySection.description' | translate }}</p>
             </div>
             <app-badge tone="info">{{ todayCount() }}</app-badge>
           </div>
 
           @if (todayActions().length === 0) {
             <div class="action-empty">
-              <strong>Aucune action due aujourd’hui.</strong>
-              <p>Tu peux te concentrer sur les opportunités ouvertes ou les retards restants.</p>
+              <strong>{{ 'actions.todaySection.empty' | translate }}</strong>
+              <p>{{ 'actions.todaySection.emptyDesc' | translate }}</p>
             </div>
           } @else {
             <div class="daily-actions-list">
@@ -169,35 +190,36 @@
                       </div>
                       <div class="daily-action-badges">
                         <app-badge tone="primary">{{ actionTypeLabel(action.actionType) }}</app-badge>
-                        <app-badge tone="info">Aujourd’hui</app-badge>
+                        <app-badge tone="info">{{ 'actions.row.todayBadge' | translate }}</app-badge>
                       </div>
                     </div>
 
                     <dl class="daily-action-meta">
                       <div>
-                        <dt>Date recommandée</dt>
+                        <dt>{{ 'actions.row.recommendedDate' | translate }}</dt>
                         <dd>
                           @if (action.recommendedFor) {
                             {{ action.recommendedFor | date: 'mediumDate' }}
                           } @else {
-                            Aujourd’hui
+                            {{ 'actions.row.today' | translate }}
                           }
                         </dd>
                       </div>
                       <div>
-                        <dt>Canal suggéré</dt>
+                        <dt>{{ 'actions.row.suggestedChannel' | translate }}</dt>
                         <dd>{{ formatActionChannel(action.channel) }}</dd>
                       </div>
                     </dl>
 
                     <p class="daily-action-reasoning">
-                      {{ action.reasoningSummary || 'Action générée automatiquement par le moteur métier.' }}
+                      {{ 'actions.row.defaultReasoning' | translate }}
                     </p>
                   </div>
 
                   <div class="daily-action-side">
                     <a class="quiet-button compact" [routerLink]="['/applications', action.applicationId]">
-                      Ouvrir la candidature
+                      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+                      {{ 'actions.row.openApplication' | translate }}
                     </a>
                     <div class="daily-action-buttons">
                       <button
@@ -206,7 +228,7 @@
                         [disabled]="busyId() === action.id"
                         (click)="updateAction(action, 'done')"
                       >
-                        {{ busyId() === action.id ? 'Mise à jour...' : 'DONE' }}
+                        {{ (busyId() === action.id ? 'actions.row.updating' : 'actions.row.done') | translate }}
                       </button>
                       <button
                         class="quiet-button compact"
@@ -214,7 +236,7 @@
                         [disabled]="busyId() === action.id"
                         (click)="updateAction(action, 'skipped')"
                       >
-                        SKIPPED
+                        {{ 'actions.row.skip' | translate }}
                       </button>
                       <button
                         class="ghost-button compact"
@@ -222,7 +244,7 @@
                         [disabled]="busyId() === action.id"
                         (click)="updateAction(action, 'canceled')"
                       >
-                        CANCELED
+                        {{ 'actions.row.cancel' | translate }}
                       </button>
                     </div>
                   </div>

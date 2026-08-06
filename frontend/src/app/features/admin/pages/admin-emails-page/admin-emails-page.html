@@ -1,0 +1,268 @@
+<section class="admin-view">
+  <app-page-header
+    [eyebrow]="'admin.emails.eyebrow' | translate"
+    [title]="'admin.emails.title' | translate"
+    [description]="'admin.emails.description' | translate"
+  >
+    <a class="quiet-button" routerLink="/admin/users">
+      <i class="pi pi-users" aria-hidden="true"></i>
+      {{ 'admin.emails.openUsers' | translate }}
+    </a>
+    <button
+      class="primary-button"
+      type="button"
+      [disabled]="loadingLogs()"
+      (click)="loadEmailLogs()"
+    >
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+      {{ (loadingLogs() ? 'admin.common.refreshing' : 'admin.common.refresh') | translate }}
+    </button>
+  </app-page-header>
+
+  @if (successMessage()) {
+    <p class="form-success">{{ successMessage() }}</p>
+  }
+
+  @if (errorMessage()) {
+    <p class="form-error">{{ errorMessage() }}</p>
+  }
+
+  <section class="admin-board">
+    <section class="panel admin-surface">
+      <div class="admin-section-copy">
+        <p class="eyebrow">{{ 'admin.emails.compose.eyebrow' | translate }}</p>
+        <h2>{{ 'admin.emails.compose.title' | translate }}</h2>
+        <p>{{ 'admin.emails.compose.description' | translate }}</p>
+      </div>
+
+      <div class="admin-choice-grid">
+        <button
+          class="admin-target-card"
+          type="button"
+          [class.active]="selectedTargetType() === 'USER'"
+          (click)="setTargetType('USER')"
+        >
+          <strong>{{ 'admin.emails.targets.user' | translate }}</strong>
+          <p>{{ 'admin.emails.segmentDescriptions.user' | translate }}</p>
+        </button>
+
+        @for (option of segmentOptions; track option.value) {
+          <button
+            class="admin-target-card"
+            type="button"
+            [class.active]="selectedTargetType() === option.value"
+            (click)="setTargetType(option.value)"
+          >
+            <strong>{{ option.labelKey | translate }}</strong>
+            <p>{{ (option.descriptionKey ?? '') | translate }}</p>
+          </button>
+        }
+      </div>
+
+      @if (selectedTargetType() === 'USER') {
+        <div class="admin-target-zone">
+          <label class="admin-field admin-field--wide">
+            <span>{{ 'admin.emails.compose.recipient' | translate }}</span>
+            <input
+              type="search"
+              [placeholder]="'admin.emails.compose.recipientPlaceholder' | translate"
+              [value]="recipientQuery()"
+              (input)="updateRecipientQuery($event)"
+            />
+          </label>
+
+          @if (selectedUser(); as currentRecipient) {
+            <article class="admin-target-card active">
+              <div class="admin-target-head">
+                <strong>{{ currentRecipient.firstName }} {{ currentRecipient.lastName }}</strong>
+                <button class="ghost-button compact" type="button" (click)="clearRecipient()">
+                  {{ 'admin.emails.compose.clearRecipient' | translate }}
+                </button>
+              </div>
+              <p>{{ currentRecipient.email }}</p>
+              <div class="admin-badges">
+                <app-badge [tone]="roleTone(currentRecipient.role)">
+                  {{ roleLabelKey(currentRecipient.role) | translate }}
+                </app-badge>
+                <app-badge [tone]="currentRecipient.emailVerified ? 'success' : 'warning'">
+                  {{ (currentRecipient.emailVerified ? 'admin.users.verified' : 'admin.users.unverified') | translate }}
+                </app-badge>
+              </div>
+            </article>
+          } @else if (searchingUsers()) {
+            <div class="admin-state">
+              <p>{{ 'admin.emails.compose.searching' | translate }}</p>
+            </div>
+          } @else if (searchResults().length > 0) {
+            <div class="admin-results">
+              @for (user of searchResults(); track user.id) {
+                <button class="quiet-button admin-result-button" type="button" (click)="selectRecipient(user)">
+                  <span>{{ user.firstName }} {{ user.lastName }}</span>
+                  <span class="admin-text-muted">{{ user.email }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <form class="admin-compose-form" [formGroup]="emailForm" (ngSubmit)="sendEmail()">
+        <label class="admin-field">
+          <span>{{ 'admin.emails.compose.subject' | translate }}</span>
+          <input
+            type="text"
+            formControlName="subject"
+            [placeholder]="'admin.emails.compose.subjectPlaceholder' | translate"
+          />
+        </label>
+
+        @if (emailForm.controls.subject.invalid && emailForm.controls.subject.touched) {
+          <p class="form-error">{{ 'admin.emails.compose.subjectError' | translate }}</p>
+        }
+
+        <label class="admin-field">
+          <span>{{ 'admin.emails.compose.body' | translate }}</span>
+          <textarea
+            formControlName="body"
+            [placeholder]="'admin.emails.compose.bodyPlaceholder' | translate"
+          ></textarea>
+        </label>
+
+        @if (emailForm.controls.body.invalid && emailForm.controls.body.touched) {
+          <p class="form-error">{{ 'admin.emails.compose.bodyError' | translate }}</p>
+        }
+
+        <div class="admin-inline-actions">
+          <button class="primary-button" type="submit" [disabled]="sending()">
+            {{ (sending() ? 'admin.common.processing' : 'admin.emails.compose.submit') | translate }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel admin-surface">
+      <div class="admin-section-copy">
+        <p class="eyebrow">{{ 'admin.emails.preview.eyebrow' | translate }}</p>
+        <h2>{{ 'admin.emails.preview.title' | translate }}</h2>
+        <p>{{ 'admin.emails.preview.description' | translate }}</p>
+      </div>
+
+      <article class="admin-target-card active">
+        <strong>{{ targetLabelKey(selectedTargetType()) | translate }}</strong>
+        <p>{{ targetDescriptionKey(selectedTargetType()) | translate }}</p>
+        @if (selectedTargetType() === 'USER' && selectedUser(); as currentRecipient) {
+          <div class="admin-compact-meta">
+            <span>{{ currentRecipient.email }}</span>
+            <span>{{ roleLabelKey(currentRecipient.role) | translate }}</span>
+          </div>
+        } @else {
+          <div class="admin-compact-meta">
+            <span>{{ 'admin.emails.preview.segmentMode' | translate }}</span>
+          </div>
+        }
+      </article>
+
+      <div class="admin-list">
+        @for (option of segmentOptions; track option.value) {
+          <article class="admin-list-row">
+            <strong>{{ option.labelKey | translate }}</strong>
+            <p>{{ (option.descriptionKey ?? '') | translate }}</p>
+          </article>
+        }
+      </div>
+    </section>
+  </section>
+
+  <section class="panel admin-surface">
+    <div class="admin-toolbar">
+      <div class="admin-toolbar-copy">
+        <p class="eyebrow">{{ 'admin.emails.logs.eyebrow' | translate }}</p>
+        <h2>{{ 'admin.emails.logs.title' | translate }}</h2>
+        <p>{{ 'admin.emails.logs.description' | translate }}</p>
+      </div>
+    </div>
+
+    @if (loadingLogs() && logs().length === 0) {
+      <div class="admin-state">
+        <p>{{ 'admin.emails.logs.loading' | translate }}</p>
+      </div>
+    } @else if (logs().length === 0) {
+      <div class="admin-empty">
+        <strong>{{ 'admin.emails.logs.empty' | translate }}</strong>
+        <p>{{ 'admin.emails.logs.emptyDesc' | translate }}</p>
+      </div>
+    } @else {
+      <div class="admin-table" role="table" [attr.aria-label]="'admin.emails.logs.title' | translate">
+        <div class="admin-table-head" role="row">
+          <span>{{ 'admin.emails.logs.sentAt' | translate }}</span>
+          <span>{{ 'admin.emails.logs.target' | translate }}</span>
+          <span>{{ 'admin.emails.logs.subject' | translate }}</span>
+          <span>{{ 'admin.emails.logs.status' | translate }}</span>
+          <span>{{ 'admin.emails.logs.sender' | translate }}</span>
+        </div>
+
+        @for (log of logs(); track log.id) {
+          <article class="admin-table-row" role="row">
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.emails.logs.sentAt' | translate }}</span>
+              <strong>{{ log.sentAt | date: 'medium' }}</strong>
+              <p>{{ log.recipientEmail || log.segmentName || ('admin.common.notAvailable' | translate) }}</p>
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.emails.logs.target' | translate }}</span>
+              <app-badge tone="info">{{ targetLabelKey(log.targetType) | translate }}</app-badge>
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.emails.logs.subject' | translate }}</span>
+              <strong>{{ log.subject }}</strong>
+              <p class="admin-prewrap">{{ log.body }}</p>
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.emails.logs.status' | translate }}</span>
+              <app-badge [tone]="logStatusTone(log)">{{ log.status }}</app-badge>
+              @if (log.failureReason) {
+                <p>{{ log.failureReason }}</p>
+              }
+            </div>
+
+            <div class="admin-row-main" role="cell">
+              <span class="admin-cell-label">{{ 'admin.emails.logs.sender' | translate }}</span>
+              <strong>{{ log.sentByEmail || ('admin.common.notAvailable' | translate) }}</strong>
+            </div>
+          </article>
+        }
+      </div>
+
+      <div class="admin-pagination">
+        <p class="admin-pagination-copy">
+          {{ 'admin.emails.logs.summary' | translate: { total: logsResponse()?.totalElements ?? 0 } }}
+        </p>
+
+        <div class="admin-inline-actions">
+          <button
+            class="ghost-button compact"
+            type="button"
+            [disabled]="!hasPreviousLogsPage()"
+            (click)="goToLogsPage((logsResponse()?.page ?? 0) - 1)"
+          >
+            {{ 'admin.users.pagination.previous' | translate }}
+          </button>
+          <span>
+            {{ 'admin.users.pagination.page' | translate: { page: (logsResponse()?.page ?? 0) + 1, totalPages: logsResponse()?.totalPages ?? 1 } }}
+          </span>
+          <button
+            class="ghost-button compact"
+            type="button"
+            [disabled]="!hasNextLogsPage()"
+            (click)="goToLogsPage((logsResponse()?.page ?? 0) + 1)"
+          >
+            {{ 'admin.users.pagination.next' | translate }}
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</section>

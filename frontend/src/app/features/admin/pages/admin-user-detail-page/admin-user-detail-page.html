@@ -1,0 +1,270 @@
+<section class="admin-view">
+  <app-page-header
+    [eyebrow]="'admin.userDetail.eyebrow' | translate"
+    [title]="pageTitle()"
+    [description]="'admin.userDetail.description' | translate"
+  >
+    <a class="quiet-button" routerLink="/admin/users">
+      <i class="pi pi-arrow-left" aria-hidden="true"></i>
+      {{ 'admin.userDetail.backToUsers' | translate }}
+    </a>
+    @if (user(); as currentUser) {
+      <a
+        class="quiet-button"
+        routerLink="/admin/emails"
+        [queryParams]="{ userId: currentUser.id, userEmail: currentUser.email }"
+      >
+        <i class="pi pi-send" aria-hidden="true"></i>
+        {{ 'admin.userDetail.openEmailComposer' | translate }}
+      </a>
+    }
+  </app-page-header>
+
+  @if (successMessage()) {
+    <p class="form-success">{{ successMessage() }}</p>
+  }
+
+  @if (errorMessage()) {
+    <p class="form-error">{{ errorMessage() }}</p>
+  }
+
+  @if (loading()) {
+    <section class="panel admin-state">
+      <p>{{ 'admin.userDetail.loading' | translate }}</p>
+    </section>
+  } @else if (user(); as currentUser) {
+    <section class="admin-metrics" [attr.aria-label]="'admin.userDetail.title' | translate">
+      <app-stat-card
+        class="metric-card metric-card--primary"
+        [label]="'admin.userDetail.stats.applications' | translate"
+        [value]="currentUser.usage.applicationCount"
+        [helper]="'admin.userDetail.stats.applicationsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.userDetail.stats.contacts' | translate"
+        [value]="currentUser.usage.contactCount"
+        [helper]="'admin.userDetail.stats.contactsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.userDetail.stats.actions' | translate"
+        [value]="currentUser.usage.actionCount"
+        [helper]="'admin.userDetail.stats.actionsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--warning"
+        [label]="'admin.userDetail.stats.pendingActions' | translate"
+        [value]="currentUser.usage.pendingActionCount"
+        [helper]="'admin.userDetail.stats.pendingActionsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card metric-card--success"
+        [label]="'admin.userDetail.stats.doneActions' | translate"
+        [value]="currentUser.usage.doneActionCount"
+        [helper]="'admin.userDetail.stats.doneActionsHelper' | translate"
+      />
+      <app-stat-card
+        class="metric-card"
+        [label]="'admin.userDetail.stats.skippedCanceled' | translate"
+        [value]="currentUser.usage.skippedActionCount + currentUser.usage.canceledActionCount"
+        [helper]="'admin.userDetail.stats.skippedCanceledHelper' | translate"
+      />
+    </section>
+
+    <section class="admin-board">
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.userDetail.account.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.userDetail.account.title' | translate }}</h2>
+          <p>{{ 'admin.userDetail.account.description' | translate }}</p>
+        </div>
+
+        <div class="admin-badges">
+          <app-badge [tone]="roleTone(currentUser.role)">
+            {{ roleLabelKey(currentUser.role) | translate }}
+          </app-badge>
+          <app-badge [tone]="verificationTone(currentUser.emailVerified)">
+            {{ (currentUser.emailVerified ? 'admin.users.verified' : 'admin.users.unverified') | translate }}
+          </app-badge>
+          <app-badge [tone]="statusTone(currentUser.suspended)">
+            {{ (currentUser.suspended ? 'admin.users.suspended' : 'admin.users.active') | translate }}
+          </app-badge>
+        </div>
+
+        <dl class="admin-detail-list">
+          <div>
+            <dt>{{ 'admin.userDetail.account.id' | translate }}</dt>
+            <dd>{{ currentUser.id }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.email' | translate }}</dt>
+            <dd>{{ currentUser.email }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.createdAt' | translate }}</dt>
+            <dd>{{ currentUser.createdAt | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.updatedAt' | translate }}</dt>
+            <dd>{{ currentUser.updatedAt | date: 'medium' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.lastLoginAt' | translate }}</dt>
+            <dd>{{ currentUser.lastLoginAt ? (currentUser.lastLoginAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.lastSeenAt' | translate }}</dt>
+            <dd>{{ currentUser.lastSeenAt ? (currentUser.lastSeenAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.verifiedAt' | translate }}</dt>
+            <dd>{{ currentUser.emailVerifiedAt ? (currentUser.emailVerifiedAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.userDetail.account.suspendedAt' | translate }}</dt>
+            <dd>{{ currentUser.suspendedAt ? (currentUser.suspendedAt | date: 'medium') : ('admin.common.notAvailable' | translate) }}</dd>
+          </div>
+        </dl>
+
+        <div class="admin-inline-actions">
+          <button
+            class="ghost-button"
+            type="button"
+            [disabled]="togglingStatus()"
+            (click)="toggleSuspension()"
+          >
+            {{
+              (togglingStatus()
+                ? 'admin.common.processing'
+                : (currentUser.suspended ? 'admin.userDetail.actions.reactivate' : 'admin.userDetail.actions.suspend')) | translate
+            }}
+          </button>
+
+          @if (!currentUser.emailVerified) {
+            <button
+              class="ghost-button"
+              type="button"
+              [disabled]="resendingVerification()"
+              (click)="resendVerification()"
+            >
+              {{
+                (resendingVerification()
+                  ? 'admin.common.processing'
+                  : 'admin.userDetail.actions.resendVerification') | translate
+              }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.userDetail.role.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.userDetail.role.title' | translate }}</h2>
+          <p>{{ 'admin.userDetail.role.description' | translate }}</p>
+        </div>
+
+        <label class="admin-field">
+          <span>{{ 'admin.userDetail.role.label' | translate }}</span>
+          <select [value]="roleDraft()" (change)="updateRoleDraft($event)">
+            @for (role of roleOptions; track role.value) {
+              <option [value]="role.value">{{ role.labelKey | translate }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="admin-inline-actions">
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="changingRole() || roleDraft() === currentUser.role"
+            (click)="changeRole()"
+          >
+            {{ (changingRole() ? 'admin.common.processing' : 'admin.userDetail.actions.changeRole') | translate }}
+          </button>
+        </div>
+      </section>
+    </section>
+
+    <section class="admin-detail-grid">
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.userDetail.recentApplications.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.userDetail.recentApplications.title' | translate }}</h2>
+          <p>{{ 'admin.userDetail.recentApplications.description' | translate }}</p>
+        </div>
+
+        @if (recentApplications().length === 0) {
+          <div class="admin-empty">
+            <strong>{{ 'admin.userDetail.recentApplications.empty' | translate }}</strong>
+            <p>{{ 'admin.userDetail.recentApplications.emptyDesc' | translate }}</p>
+          </div>
+        } @else {
+          <div class="admin-list">
+            @for (application of recentApplications(); track application.id) {
+              <article class="admin-list-row">
+                <div class="admin-row-head">
+                  <div>
+                    <strong>{{ application.companyName }}</strong>
+                    <p>{{ application.jobTitle }}</p>
+                  </div>
+                  <app-application-status-badge [status]="application.currentStatus" />
+                </div>
+                <div class="admin-compact-meta">
+                  <span>{{ application.applicationDate | date: 'mediumDate' }}</span>
+                  <span>{{ application.updatedAt | date: 'medium' }}</span>
+                </div>
+                <div class="admin-inline-actions">
+                  <a class="quiet-button compact" [routerLink]="['/applications', application.id]">
+                    {{ 'admin.userDetail.recentApplications.open' | translate }}
+                  </a>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="panel admin-surface">
+        <div class="admin-section-copy">
+          <p class="eyebrow">{{ 'admin.userDetail.recentActions.eyebrow' | translate }}</p>
+          <h2>{{ 'admin.userDetail.recentActions.title' | translate }}</h2>
+          <p>{{ 'admin.userDetail.recentActions.description' | translate }}</p>
+        </div>
+
+        @if (recentActions().length === 0) {
+          <div class="admin-empty">
+            <strong>{{ 'admin.userDetail.recentActions.empty' | translate }}</strong>
+            <p>{{ 'admin.userDetail.recentActions.emptyDesc' | translate }}</p>
+          </div>
+        } @else {
+          <div class="admin-list">
+            @for (action of recentActions(); track action.id) {
+              <article class="admin-list-row">
+                <div class="admin-row-head">
+                  <div>
+                    <strong>{{ actionTypeLabel(action.actionType) }}</strong>
+                    <p>{{ action.companyName }}</p>
+                  </div>
+                  <app-badge [tone]="actionStatusTone(action)">
+                    {{ actionStatusLabel(action.status) }}
+                  </app-badge>
+                </div>
+                <div class="admin-compact-meta">
+                  <span>{{ action.recommendedFor ? (action.recommendedFor | date: 'mediumDate') : ('admin.common.notAvailable' | translate) }}</span>
+                  <span>{{ action.updatedAt | date: 'medium' }}</span>
+                </div>
+                <div class="admin-inline-actions">
+                  <a class="quiet-button compact" [routerLink]="['/applications', action.applicationId]">
+                    {{ 'admin.userDetail.recentActions.open' | translate }}
+                  </a>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    </section>
+  }
+</section>
