@@ -1,0 +1,41 @@
+<main class="app-page auth-page">
+  <section class="verify-shell page-stack">
+    <a class="brand-mark" routerLink="/">NextApply</a>
+
+    <section class="panel verify-card">
+      @if (loading()) {
+        <div class="verify-state">
+          <p class="eyebrow">Vérification</p>
+          <h1>Vérification de l’email en cours</h1>
+          <p>Nous validons le lien reçu avant d’ouvrir complètement le compte.</p>
+        </div>
+      } @else if (successMessage()) {
+        <div class="verify-state">
+          <p class="eyebrow">Succès</p>
+          <h1>Email vérifié</h1>
+          <p>{{ successMessage() }}</p>
+        </div>
+        <div class="verify-actions">
+          @if (isAuthenticated()) {
+            <a class="primary-button" routerLink="/profile">Retour au compte</a>
+          } @else {
+            <a class="primary-button" routerLink="/login">Se connecter</a>
+          }
+        </div>
+      } @else {
+        <div class="verify-state">
+          <p class="eyebrow">Lien invalide</p>
+          <h1>Vérification impossible</h1>
+          <p>{{ errorMessage() }}</p>
+        </div>
+        <div class="verify-actions">
+          @if (isAuthenticated()) {
+            <a class="quiet-button" routerLink="/profile">Ouvrir le compte</a>
+          } @else {
+            <a class="quiet-button" routerLink="/login">Retour à la connexion</a>
+          }
+        </div>
+      }
+    </section>
+  </section>
+</main>

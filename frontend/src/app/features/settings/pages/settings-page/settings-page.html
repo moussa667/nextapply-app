@@ -1,0 +1,257 @@
+<main class="app-page settings-page">
+  <section class="settings-shell page-stack">
+    <app-page-header
+      eyebrow="Compte"
+      title="Paramètres"
+      description="Gère l’identité du compte, la vérification email, le mot de passe et la photo affichée dans l’application."
+    >
+      <a class="quiet-button" routerLink="/profile">
+        <i class="pi pi-user" aria-hidden="true"></i>
+        Voir le profil
+      </a>
+    </app-page-header>
+
+    @if (loading()) {
+      <section class="panel state-card">
+        <p>Chargement des paramètres...</p>
+      </section>
+    } @else if (errorMessage() && !user()) {
+      <section class="panel state-card error">
+        <p>{{ errorMessage() }}</p>
+      </section>
+    } @else if (user(); as currentUser) {
+      <section class="settings-grid-layout">
+        <aside class="settings-sidebar">
+          <article class="panel account-card">
+            <div class="photo-stack">
+              <div class="profile-photo" aria-hidden="true">
+                @if (avatarUrl(); as currentAvatarUrl) {
+                  <img [src]="currentAvatarUrl" alt="" />
+                } @else {
+                  {{ initials() }}
+                }
+              </div>
+
+              <div class="photo-copy">
+                <p class="eyebrow">Compte</p>
+                <h2>{{ currentUser.firstName }} {{ currentUser.lastName }}</h2>
+                <p>{{ currentUser.email }}</p>
+              </div>
+            </div>
+
+            <div class="photo-actions">
+              <input
+                class="sr-only"
+                type="file"
+                accept="image/*"
+                [id]="photoInputId"
+                (change)="onPhotoSelected($event)"
+              />
+              <label class="quiet-button compact" [attr.for]="photoInputId">
+                <i class="pi pi-upload" aria-hidden="true"></i>
+                Importer une photo
+              </label>
+              @if (avatarUrl()) {
+                <button class="ghost-button compact" type="button" (click)="removeProfilePhoto()">
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                  Supprimer
+                </button>
+              }
+            </div>
+
+            @if (photoMessage()) {
+              <p class="form-success">{{ photoMessage() }}</p>
+            }
+
+            <dl class="account-meta">
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  <i
+                    class="pi"
+                    [class.pi-check-circle]="currentUser.emailVerified"
+                    [class.pi-exclamation-circle]="!currentUser.emailVerified"
+                    aria-hidden="true"
+                  ></i>
+                  {{ currentUser.emailVerified ? 'Vérifié' : 'À vérifier' }}
+                </dd>
+              </div>
+              <div>
+                <dt>Compte</dt>
+                <dd>Candidat</dd>
+              </div>
+              <div>
+                <dt>Créé le</dt>
+                <dd>{{ currentUser.createdAt | date: 'mediumDate' }}</dd>
+              </div>
+              @if (currentUser.updatedAt) {
+                <div>
+                  <dt>Dernière mise à jour</dt>
+                  <dd>{{ currentUser.updatedAt | date: 'mediumDate' }}</dd>
+                </div>
+              }
+            </dl>
+
+            @if (!currentUser.emailVerified) {
+              <div class="verification-card">
+                <div>
+                  <strong>Email non vérifié</strong>
+                  <span>Valide cette adresse avant déploiement réel du compte.</span>
+                </div>
+                <button
+                  class="quiet-button compact"
+                  type="button"
+                  [disabled]="resendingVerification()"
+                  (click)="resendVerificationEmail()"
+                >
+                  <i class="pi pi-envelope" aria-hidden="true"></i>
+                  {{ resendingVerification() ? 'Envoi...' : 'Renvoyer l’email' }}
+                </button>
+              </div>
+            }
+          </article>
+        </aside>
+
+        <section class="settings-main">
+          <article class="panel form-card">
+            <header>
+              <p class="eyebrow">Identité</p>
+              <h3>Informations du compte</h3>
+              <p>Modifie l’identité affichée et l’adresse email utilisée pour le compte.</p>
+            </header>
+
+            <form class="settings-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+              <div class="settings-form-grid">
+                <label class="form-field">
+                  <span>Prénom</span>
+                  <input type="text" formControlName="firstName" autocomplete="given-name" />
+                </label>
+
+                <label class="form-field">
+                  <span>Nom</span>
+                  <input type="text" formControlName="lastName" autocomplete="family-name" />
+                </label>
+
+                <label class="form-field settings-wide">
+                  <span>Email</span>
+                  <input type="email" formControlName="email" autocomplete="email" />
+                </label>
+              </div>
+
+              @if (successMessage()) {
+                <p class="form-success">{{ successMessage() }}</p>
+              }
+
+              @if (verificationMessage()) {
+                <p class="form-success">{{ verificationMessage() }}</p>
+              }
+
+              @if (errorMessage()) {
+                <p class="form-error">{{ errorMessage() }}</p>
+              }
+
+              <div class="settings-actions">
+                <button class="primary-button" type="submit" [disabled]="savingProfile()">
+                  <i class="pi pi-save" aria-hidden="true"></i>
+                  {{ savingProfile() ? 'Enregistrement...' : 'Mettre à jour le compte' }}
+                </button>
+              </div>
+            </form>
+          </article>
+
+          <article class="panel form-card">
+            <header>
+              <p class="eyebrow">Sécurité</p>
+              <h3>Changer le mot de passe</h3>
+              <p>Le changement de mot de passe révoque les refresh tokens actifs.</p>
+            </header>
+
+            <form class="settings-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+              <label class="form-field">
+                <span>Mot de passe actuel</span>
+                <div class="password-input-row">
+                  <input
+                    [type]="passwordVisible() ? 'text' : 'password'"
+                    formControlName="currentPassword"
+                    autocomplete="current-password"
+                  />
+                  <button
+                    class="password-toggle"
+                    type="button"
+                    [attr.aria-label]="passwordVisible() ? 'Masquer le mot de passe actuel' : 'Afficher le mot de passe actuel'"
+                    (click)="togglePasswordVisibility('current')"
+                  >
+                    <i
+                      class="pi"
+                      [class.pi-eye]="!passwordVisible()"
+                      [class.pi-eye-slash]="passwordVisible()"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </div>
+              </label>
+
+              <label class="form-field">
+                <span>Nouveau mot de passe</span>
+                <div class="password-input-row">
+                  <input
+                    [type]="newPasswordVisible() ? 'text' : 'password'"
+                    formControlName="newPassword"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    class="password-toggle"
+                    type="button"
+                    [attr.aria-label]="newPasswordVisible() ? 'Masquer le nouveau mot de passe' : 'Afficher le nouveau mot de passe'"
+                    (click)="togglePasswordVisibility('new')"
+                  >
+                    <i
+                      class="pi"
+                      [class.pi-eye]="!newPasswordVisible()"
+                      [class.pi-eye-slash]="newPasswordVisible()"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </div>
+              </label>
+
+              <label class="form-field">
+                <span>Confirmer le nouveau mot de passe</span>
+                <div class="password-input-row">
+                  <input
+                    [type]="confirmPasswordVisible() ? 'text' : 'password'"
+                    formControlName="confirmPassword"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    class="password-toggle"
+                    type="button"
+                    [attr.aria-label]="confirmPasswordVisible() ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'"
+                    (click)="togglePasswordVisibility('confirm')"
+                  >
+                    <i
+                      class="pi"
+                      [class.pi-eye]="!confirmPasswordVisible()"
+                      [class.pi-eye-slash]="confirmPasswordVisible()"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </div>
+                @if (passwordForm.controls.confirmPassword.touched && passwordForm.hasError('passwordMismatch')) {
+                  <small class="field-error">Les mots de passe ne correspondent pas.</small>
+                }
+              </label>
+
+              <div class="settings-actions">
+                <button class="primary-button" type="submit" [disabled]="changingPassword()">
+                  <i class="pi pi-lock" aria-hidden="true"></i>
+                  {{ changingPassword() ? 'Validation...' : 'Changer le mot de passe' }}
+                </button>
+              </div>
+            </form>
+          </article>
+        </section>
+      </section>
+    }
+  </section>
+</main>

@@ -1,0 +1,192 @@
+.settings-grid-layout {
+  display: grid;
+  grid-template-columns: minmax(18rem, 0.45fr) minmax(0, 0.95fr);
+  gap: var(--space-section);
+  align-items: start;
+}
+
+.settings-sidebar,
+.settings-main {
+  display: grid;
+  gap: var(--space-section);
+}
+
+.account-card,
+.form-card,
+.state-card {
+  padding: var(--space-card);
+}
+
+.account-card,
+.form-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.photo-stack {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-photo {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  overflow: hidden;
+  flex: 0 0 auto;
+  border-radius: 1.45rem;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.profile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-copy {
+  min-width: 0;
+}
+
+.photo-copy h2,
+.form-card h3 {
+  margin: 0.2rem 0 0;
+  color: var(--text-primary);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.photo-copy p:not(.eyebrow),
+.form-card header p:not(.eyebrow),
+.state-card p {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.photo-actions,
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.account-meta {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.account-meta div {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  padding: 0.78rem;
+}
+
+.account-meta dt {
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.account-meta dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.account-meta dd i {
+  font-size: 0.85rem;
+}
+
+.verification-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  border: 1px solid rgba(180, 83, 9, 0.18);
+  border-radius: var(--radius-lg);
+  background: var(--warning-soft);
+  padding: 0.9rem;
+}
+
+.verification-card > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.verification-card strong {
+  color: var(--text-primary);
+}
+
+.verification-card span {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.form-card header {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.settings-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.settings-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.settings-wide {
+  grid-column: 1 / -1;
+}
+
+.settings-actions {
+  justify-content: flex-end;
+}
+
+.state-card.error p {
+  color: var(--danger);
+}
+
+@media (max-width: 960px) {
+  .settings-grid-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  .photo-stack,
+  .verification-card,
+  .photo-actions,
+  .settings-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .settings-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-wide {
+    grid-column: auto;
+  }
+}
