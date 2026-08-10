@@ -8,6 +8,7 @@ import com.nextapply.applications.entity.ApplicationContact;
 import com.nextapply.applications.entity.ApplicationSkillAnalysis;
 import com.nextapply.applications.entity.MessageTemplate;
 import com.nextapply.applications.enums.ApplicationActionChannel;
+import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.enums.ApplicationChannel;
 import com.nextapply.applications.enums.MessageTemplateVariantStyle;
 import com.nextapply.applications.repository.ApplicationActionRepository;
@@ -124,13 +125,14 @@ public class MessageTemplateSuggestionService {
     }
 
     private List<MessageTemplate> findVisibleTemplates(User currentUser, ApplicationAction action) {
+        ApplicationActionType templateActionType = resolveTemplateActionType(action.getActionType());
         if (action.getChannel() == null) {
-            return messageTemplateRepository.findVisibleByUserAndActionType(currentUser, action.getActionType());
+            return messageTemplateRepository.findVisibleByUserAndActionType(currentUser, templateActionType);
         }
 
         return messageTemplateRepository.findVisibleByUserAndActionTypeAndChannel(
                 currentUser,
-                action.getActionType(),
+                templateActionType,
                 action.getChannel()
         );
     }
@@ -145,7 +147,7 @@ public class MessageTemplateSuggestionService {
             return false;
         }
 
-        if (key.actionType() != context.action().getActionType()) {
+        if (key.actionType() != resolveTemplateActionType(context.action().getActionType())) {
             return false;
         }
 
@@ -167,8 +169,8 @@ public class MessageTemplateSuggestionService {
                     MessageTemplateSystemKey.FOLLOW_UP_2_EMAIL_PERSONALIZED,
                     MessageTemplateSystemKey.FOLLOW_UP_2_EMAIL
             );
-            case NUDGE -> nudgePriority(context);
-            case NOTE -> List.of();
+            case SEND_NUDGE, NUDGE -> nudgePriority(context);
+            case FIND_CONTACT, SEND_CONNECTION_REQUEST, CHECK_PORTAL_STATUS, NOTE -> List.of();
         };
     }
 
@@ -234,7 +236,7 @@ public class MessageTemplateSuggestionService {
             return context.nudgeContact();
         }
 
-        if (action.getActionType() == com.nextapply.applications.enums.ApplicationActionType.NUDGE) {
+        if (resolveTemplateActionType(action.getActionType()) == com.nextapply.applications.enums.ApplicationActionType.NUDGE) {
             return context.nudgeContact();
         }
 
@@ -480,7 +482,7 @@ public class MessageTemplateSuggestionService {
             return "Aucun canal de message défini.";
         }
 
-        if (context.action().getActionType() == com.nextapply.applications.enums.ApplicationActionType.NUDGE
+        if (resolveTemplateActionType(context.action().getActionType()) == com.nextapply.applications.enums.ApplicationActionType.NUDGE
                 && !context.hasResolvedContact()) {
             return "Contact requis avant préparation.";
         }
@@ -493,7 +495,7 @@ public class MessageTemplateSuggestionService {
             return "Cette action n'a pas encore de canal exploitable pour préparer un brouillon.";
         }
 
-        if (context.action().getActionType() == com.nextapply.applications.enums.ApplicationActionType.NUDGE
+        if (resolveTemplateActionType(context.action().getActionType()) == com.nextapply.applications.enums.ApplicationActionType.NUDGE
                 && !context.hasResolvedContact()) {
             return "Ajoute un contact avec un canal direct exploitable avant de préparer ce message.";
         }
@@ -509,6 +511,10 @@ public class MessageTemplateSuggestionService {
 
     private String formatDate(LocalDate date) {
         return date == null ? "" : date.format(DATE_FORMATTER.withLocale(Locale.FRANCE));
+    }
+
+    private ApplicationActionType resolveTemplateActionType(ApplicationActionType actionType) {
+        return actionType == ApplicationActionType.SEND_NUDGE ? ApplicationActionType.NUDGE : actionType;
     }
 
     private String extractFirstName(String fullName) {

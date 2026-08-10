@@ -72,8 +72,17 @@ public class DeterministicJobOfferAnalysisProvider implements JobOfferAnalysisPr
             }
         }
 
-        if (required.isEmpty()) {
-            required.addAll(detectedSkills);
+        // Lines that mention a single skill (e.g. one bullet per skill under a "Backend Skills"
+        // heading) don't trip the required/preferred/stack-line heuristics above and would
+        // otherwise be silently dropped even though detectCanonicalSkills() found them in the
+        // full text. Any detected skill not already classified falls back to required, matching
+        // the pre-existing whole-offer fallback below.
+        Set<String> classified = new LinkedHashSet<>(required);
+        classified.addAll(preferred);
+        for (String skill : detectedSkills) {
+            if (!classified.contains(skill)) {
+                required.add(skill);
+            }
         }
 
         preferred.removeAll(required);

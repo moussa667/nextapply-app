@@ -59,9 +59,12 @@ public record InAppReminderResponse(
 
     private static String buildMessage(ApplicationAction action, String companyName, String jobTitle) {
         String actionLabel = switch (action.getActionType()) {
+            case FIND_CONTACT -> "Trouver un contact";
+            case SEND_CONNECTION_REQUEST -> "Demande de connexion";
+            case SEND_NUDGE, NUDGE -> "Nudge";
+            case CHECK_PORTAL_STATUS -> "Verification portail";
             case FOLLOW_UP_1 -> "Relance 1";
             case FOLLOW_UP_2 -> "Relance 2";
-            case NUDGE -> "Nudge";
             case NOTE -> "Note";
         };
 

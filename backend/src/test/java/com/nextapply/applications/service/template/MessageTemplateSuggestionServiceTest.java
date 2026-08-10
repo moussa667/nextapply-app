@@ -86,8 +86,11 @@ class MessageTemplateSuggestionServiceTest {
                 false,
                 true,
                 false,
+                false,
+                false,
                 contact,
                 contact,
+                null,
                 List.of(contact)
         ));
         when(messageTemplateRepository.findVisibleByUserAndActionTypeAndChannel(
@@ -145,6 +148,9 @@ class MessageTemplateSuggestionServiceTest {
                 false,
                 false,
                 false,
+                false,
+                false,
+                null,
                 null,
                 null,
                 List.of()
@@ -191,6 +197,9 @@ class MessageTemplateSuggestionServiceTest {
                 false,
                 false,
                 false,
+                false,
+                false,
+                null,
                 null,
                 null,
                 List.of()

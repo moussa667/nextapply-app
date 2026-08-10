@@ -278,8 +278,8 @@ class UserAndApplicationsIntegrationTest extends AbstractIntegrationTest {
         AuthResponse stranger = registerUser(uniqueEmail("stranger"), "demo-pass-123");
         LocalDate today = LocalDate.now();
         LocalDate applicationDate = previousWorkingDay(today);
-        LocalDate nextWorkingDate = nextWorkingDayOnOrAfter(today);
-        int expectedTodayActions = nextWorkingDate.equals(today) ? 1 : 0;
+        LocalDate expectedAdaptiveNudgeDate = addWorkingDays(today, 1);
+        int expectedTodayActions = expectedAdaptiveNudgeDate.equals(today) ? 1 : 0;
 
         MvcResult createResult = mockMvc.perform(
                         MockMvcRequestBuilders.post("/api/v1/applications")
@@ -456,8 +456,8 @@ class UserAndApplicationsIntegrationTest extends AbstractIntegrationTest {
                 recommendationResult,
                 ApplicationRecommendationResponse.class
         );
-        assertEquals("NUDGE", recommendation.recommendedActionType().name());
-        assertEquals(nextWorkingDate, recommendation.recommendedFor());
+        assertEquals("SEND_NUDGE", recommendation.recommendedActionType().name());
+        assertEquals(expectedAdaptiveNudgeDate, recommendation.recommendedFor());
 
         MvcResult actionPlanResult = mockMvc.perform(
                         MockMvcRequestBuilders.get("/api/v1/applications/" + application.id() + "/action-plan")
@@ -467,8 +467,8 @@ class UserAndApplicationsIntegrationTest extends AbstractIntegrationTest {
                 .andReturn();
 
         ApplicationActionPlanResponse actionPlan = read(actionPlanResult, ApplicationActionPlanResponse.class);
-        assertEquals("NUDGE", actionPlan.recommendation().recommendedActionType().name());
-        assertEquals(nextWorkingDate, actionPlan.recommendation().recommendedFor());
+        assertEquals("SEND_NUDGE", actionPlan.recommendation().recommendedActionType().name());
+        assertEquals(expectedAdaptiveNudgeDate, actionPlan.recommendation().recommendedFor());
         assertTrue(actionPlan.actions().stream().anyMatch(action -> action.status().name().equals("PENDING")));
 
         MvcResult boardResult = mockMvc.perform(
@@ -498,7 +498,7 @@ class UserAndApplicationsIntegrationTest extends AbstractIntegrationTest {
                 .filter(candidate -> candidate.status().name().equals("PENDING"))
                 .findFirst()
                 .orElseThrow();
-        assertEquals(nextWorkingDate, action.recommendedFor());
+        assertEquals(expectedAdaptiveNudgeDate, action.recommendedFor());
 
         MvcResult templatesResult = mockMvc.perform(
                         MockMvcRequestBuilders.get("/api/v1/applications/" + application.id() + "/suggested-templates")

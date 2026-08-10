@@ -1,6 +1,8 @@
 package com.nextapply.applications.dto;
 
 import com.nextapply.applications.enums.ApplicationContactType;
+import com.nextapply.applications.enums.ApplicationContactChannel;
+import com.nextapply.applications.enums.ApplicationContactConnectionStatus;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +20,9 @@ public record CreateApplicationContactRequest(
         @Size(max = 2048)
         String linkedinUrl,
 
+        @Size(max = 50)
+        String phone,
+
         @Size(max = 120)
         String city,
 
@@ -26,6 +31,10 @@ public record CreateApplicationContactRequest(
 
         @NotNull
         ApplicationContactType contactType,
+
+        ApplicationContactChannel channel,
+
+        ApplicationContactConnectionStatus connectionStatus,
 
         @Size(max = 5000)
         String notes,

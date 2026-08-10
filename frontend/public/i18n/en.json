@@ -477,6 +477,10 @@
     "NO_RESPONSE": "No reply yet"
   },
   "actionType": {
+    "FIND_CONTACT": "Find a contact",
+    "SEND_CONNECTION_REQUEST": "LinkedIn invite",
+    "SEND_NUDGE": "Send nudge",
+    "CHECK_PORTAL_STATUS": "Check portal",
     "NUDGE": "Light nudge",
     "FOLLOW_UP_1": "Follow-up 1",
     "FOLLOW_UP_2": "Follow-up 2",
@@ -496,6 +500,22 @@
     "SKIPPED": "Skipped",
     "CANCELED": "Canceled"
   },
+  "actionTimingStatus": {
+    "UPCOMING": "Upcoming",
+    "AVAILABLE": "Can prepare",
+    "DUE_TODAY": "Due today",
+    "WITHIN_WINDOW": "Window open",
+    "OVERDUE": "Overdue",
+    "BLOCKED": "Blocked",
+    "DONE": "Done",
+    "SKIPPED": "Skipped",
+    "CANCELED": "Canceled"
+  },
+  "actionReminderMode": {
+    "NORMAL": "Normal reminder",
+    "REINFORCED": "Reinforced reminder",
+    "IN_APP_ONLY": "In-app only"
+  },
   "contactType": {
     "RECRUITER": "Recruiter",
     "HIRING_MANAGER": "Hiring Manager",
@@ -503,13 +523,26 @@
     "REFERRER": "Referrer",
     "OTHER": "Other"
   },
+  "contactChannel": {
+    "LINKEDIN": "LinkedIn",
+    "EMAIL": "Email",
+    "OTHER": "Other",
+    "UNKNOWN": "Not sure yet"
+  },
   "companyType": {
     "STARTUP": "Startup",
     "PME": "SME",
-    "ESN": "Consulting / agency",
-    "BANK": "Bank",
+    "ESN": "IT consulting firm",
+    "RECRUITMENT_AGENCY": "Recruitment agency",
+    "BANK_INSURANCE": "Bank / Insurance",
     "LARGE_COMPANY": "Large company",
     "OTHER": "Other"
+  },
+  "processSpeed": {
+    "FAST": "Fast",
+    "STANDARD": "Standard",
+    "SLOW": "Slow",
+    "UNKNOWN": "Unknown"
   },
   "appDetail": {
     "breadcrumb": "Applications",
@@ -517,6 +550,12 @@
     "loading": "Loading application...",
     "loadError": "Unable to load this application.",
     "eyebrow": "Application file",
+    "personalization": {
+      "save": "Save personalization",
+      "saving": "Saving...",
+      "saved": "Personalization updated.",
+      "saveError": "Unable to save this personalization."
+    },
     "archived": "Archived",
     "reactivate": "Reactivate",
     "archive": "Archive",
@@ -536,9 +575,17 @@
       "blockedTitle": "Action blocked",
       "blockedDefault": "No action possible at this time.",
       "date": "Date",
+      "window": "Window",
+      "windowRange": "From {{from}} to {{until}}",
       "channel": "Channel",
+      "targetContact": "Target contact",
+      "timing": "Timing",
+      "availableNow": "Action available now",
+      "canPrepareMessage": "Message can be prepared",
       "feasibilityLabel": "Feasibility",
       "kind": {
+        "CONTACT_PREP": "Prepare contact",
+        "PORTAL_CHECK": "Check portal",
         "FORMAL_FOLLOW_UP": "Formal follow-up",
         "NUDGE": "Nudge",
         "FIND_CONTACT_FIRST": "Find a contact",
@@ -556,20 +603,27 @@
         "blocked": "Action blocked",
         "formalFollowUp": "Formal follow-up recommended",
         "nudge": "Nudge recommended",
+        "connectionRequest": "LinkedIn invite recommended",
+        "portalCheck": "Portal check recommended",
         "wait": "Wait before the next action",
         "findContactFirst": "Find a contact before following up",
+        "contactChannelUnknown": "Contact identified — tell us how to reach them",
         "none": "Nothing urgent right now"
       },
       "reason": {
         "formalFollowUp": "A formal follow-up is realistic for this application.",
         "nudge": "A manual contact makes a light, professional nudge possible.",
+        "connectionRequest": "The best next move is to open the LinkedIn channel cleanly before a more direct message.",
+        "portalCheck": "No credible human channel is available yet. The best next move is to review the application status in the portal.",
         "wait": "The next useful action is already planned.",
         "findContactFirst": "No realistic direct follow-up channel is available yet.",
+        "contactChannelUnknown": "A contact is already saved, but their contact channel (LinkedIn or email) isn't specified yet.",
         "none": "No priority action is recommended right now."
       },
       "blocking": {
         "archived": "The application is archived.",
         "doNotFollowUp": "Follow-up is disabled for this application.",
+        "employerNoFollowUp": "The employer explicitly asked not to be contacted again.",
         "statusRejected": "The application is already rejected.",
         "statusHired": "The application is already closed as won.",
         "statusInterview": "The file is already in the interview phase.",
@@ -594,6 +648,14 @@
           "linkedin": "Send a short, professional LinkedIn message with no pressure.",
           "email": "Send a short, professional email focused on your interest in the role."
         },
+        "connection": {
+          "personalizeInvite": "Personalize the invite with the target role and the application context.",
+          "keepShort": "Keep it very short: the goal is to open a channel, not to send the full follow-up already."
+        },
+        "portal": {
+          "reviewStatus": "Check the candidate portal, ATS or confirmation email before doing anything else.",
+          "captureSignal": "If a status or instruction appears, update the application so the plan can be recalculated."
+        },
         "wait": {
           "actionAlreadyPlanned": "The next useful action is already scheduled.",
           "keepRhythm": "Avoid following up too early to keep a credible rhythm.",
@@ -610,6 +672,10 @@
           "searchManually": "Manually look for a recruiter, HR contact or hiring manager on LinkedIn or the company team page.",
           "addThenNudge": "Then add that contact in NextApply and prepare a light, professional nudge."
         },
+        "contactChannelUnknown": {
+          "completeChannel": "Edit this contact and set how you can reach them (LinkedIn, email or other).",
+          "thenNudge": "Once the channel is set, NextApply can suggest the right follow-up."
+        },
         "none": {
           "noUrgency": "Useful follow-ups have already been planned, used or are not appropriate for this file.",
           "returnIfContextChanges": "Come back if the status changes or if you add a relevant contact."
@@ -623,7 +689,10 @@
       "emptyTitle": "No open actions.",
       "emptyDesc": "Next useful follow-ups will appear here when the file needs them.",
       "notPlanned": "Scheduling pending",
+      "window": "Planned",
+      "windowRange": "From {{from}} to {{until}}",
       "overdue": "Overdue",
+      "manuallyRescheduled": "Manual reschedule",
       "defaultReasoning": "Action driven by the tracking engine.",
       "historyReasoning": "History preserved by the business engine.",
       "prepare": "Prepare",
@@ -631,12 +700,16 @@
       "updating": "Updating...",
       "skip": "Skip",
       "cancel": "Cancel",
+      "rescheduleLabel": "Reschedule to",
+      "reschedule": "Reschedule",
       "markedDone": "Action marked as done.",
       "markedDoneWithSnapshot": "Action marked as done with message snapshot.",
       "markedSkipped": "Action skipped.",
       "markedCanceled": "Action canceled.",
+      "rescheduled": "Action rescheduled.",
       "actionError": "Unable to update this action.",
       "actionWithSnapshotError": "Unable to save this action with the used message.",
+      "rescheduleError": "Unable to reschedule this action.",
       "loadError": "Unable to load linked actions."
     },
     "snapshot": {
@@ -688,13 +761,27 @@
       "location": "Location",
       "locationEmpty": "Not filled",
       "companyType": "Company type",
+      "processSpeed": "Process speed",
       "followUpPolicy": "Follow-up policy",
       "followUpBlocked": "Do not follow up",
       "followUpAllowed": "Follow-up allowed",
+      "applicationClosingDate": "Closing date",
+      "expectedResponseDate": "Expected response date",
+      "responseDelayDays": "Announced delay (business days)",
+      "doNotContactBefore": "Do not contact before",
+      "employerInstruction": "Employer instruction",
+      "employerNoFollowUp": "Do not follow up",
+      "employerCanFollowUp": "No explicit restriction",
+      "rollingRecruitment": "Rolling recruitment",
+      "urgentRecruitment": "Urgent recruitment",
+      "explicitContactInvitation": "Explicit contact invitation",
+      "explicitInstructionNotes": "Explicit instructions",
       "jobUrl": "Job listing URL",
       "jobUrlOpen": "Open listing",
       "jobUrlEmpty": "No URL provided",
       "notes": "Notes",
+      "yes": "Yes",
+      "no": "No",
       "notFilled": "Not filled"
     },
     "contacts": {
@@ -711,6 +798,7 @@
       "city": "City",
       "email": "Email",
       "linkedin": "LinkedIn",
+      "phone": "Phone",
       "openProfile": "Open profile",
       "notFilled": "Not filled",
       "editBtn": "Edit",
@@ -744,7 +832,11 @@
         "city": "City",
         "cityPlaceholder": "E.g. Casablanca",
         "contactType": "Contact type",
+        "channel": "Channel",
         "linkedin": "LinkedIn",
+        "phone": "Phone",
+        "phonePlaceholder": "E.g. +212 6 00 00 00 00",
+        "moreDetails": "Add more details",
         "note": "Note",
         "notePlaceholder": "Context, last interaction, nudge angle...",
         "primaryContact": "Mark as primary contact for recommendations",
@@ -825,28 +917,45 @@
     "applicationTimeHint": "NextApply calculates the effective date from the submission time: before 4:30 PM the same day counts, from 4:30 PM onward it moves to the next working day.",
     "location": "Location",
     "locationPlaceholder": "Paris, Remote, Casablanca...",
-    "companyType": "Company type",
+    "companyType": "Organization type",
     "companyTypeNone": "Not specified",
-    "followUpSignals": {
-      "title": "Real follow-up options",
-      "channelHintDefault": "Only check what you can actually use after applying. NextApply uses this to avoid unrealistic follow-ups.",
-      "channelHintDirectEmail": "Direct email channel: email follow-up is already considered possible, so redundant options are hidden.",
-      "recruiterEmail": {
-        "label": "I can follow up by email",
-        "description": "You already have a recruiter, HR or other real email address you can use."
-      },
-      "linkedinProfile": {
-        "label": "I can follow up with someone on LinkedIn",
-        "description": "You have a specific profile you can contact for a light nudge."
-      },
-      "manualContact": {
-        "label": "I have another usable contact",
-        "description": "Phone, internal contact, referral or another entry point already usable."
-      }
+    "dateTimeLabel": "Submission date & time",
+    "dateTimeEdit": "Edit",
+    "advancedOptions": {
+      "title": "Advanced follow-up options",
+      "description": "Rarely needed: only add what genuinely applies to this application.",
+      "addInstruction": "Add an instruction",
+      "addInstructionPlaceholder": "Choose an instruction...",
+      "expectedResponseOption": "Expected response",
+      "otherOption": "Other instruction",
+      "remove": "Remove",
+      "otherFieldsTitle": "Other settings"
     },
-    "tracking": {
-      "eyebrow": "Tracking",
-      "title": "Status & notes"
+    "planning": {
+      "processSpeed": "Likely process speed",
+      "processSpeedNone": "Not specified",
+      "responseDelayDays": "Announced delay in business days",
+      "applicationClosingDate": "Closing date",
+      "expectedResponseDate": "Announced response date",
+      "doNotContactBefore": "Do not contact before",
+      "explicitInstructionNotes": "Explicit instructions",
+      "explicitInstructionNotesPlaceholder": "E.g. reviews start after closing, do not contact before August 18, 2026, contact me on LinkedIn...",
+      "employerSaysNoFollowUp": {
+        "label": "Employer asked not to be contacted again",
+        "description": "Blocks direct follow-ups and keeps only compatible actions."
+      },
+      "rollingRecruitment": {
+        "label": "Rolling recruitment",
+        "description": "The role stays open continuously without a strong closing date."
+      },
+      "urgentRecruitment": {
+        "label": "Urgent recruitment",
+        "description": "The process looks faster and should shorten the recommended delays."
+      },
+      "explicitContactInvitation": {
+        "label": "Explicit invitation to contact",
+        "description": "E.g. the author asks for a DM, a direct email or a LinkedIn contact."
+      }
     },
     "personalization": {
       "eyebrow": "Personalization",
@@ -864,7 +973,11 @@
       "analysisReadyDescription": "The main path now runs through offer analysis. Manual personalization remains available below as a fallback.",
       "noCvTitle": "No CV uploaded yet",
       "noCvDescription": "Add at least one CV from your professional profile to unlock automatic matching.",
-      "analyze": "Analyze offer",
+      "compactTitle": "Personalize with my CV",
+      "collapse": "Collapse",
+      "defaultCvFound": "Default CV: {{name}}",
+      "noDefaultCv": "No CV available yet. Import one to enable analysis.",
+      "analyze": "Analyze the offer now",
       "analyzing": "Analyzing...",
       "analysisMissingInput": "Choose a CV and paste a job description before launching the analysis.",
       "analysisError": "Unable to analyze this offer right now.",
@@ -896,20 +1009,27 @@
       "fitStatementPlaceholder": "E.g. My experience with production .NET APIs could be relevant for this role.",
       "jobDescription": "Job description",
       "jobDescriptionPlaceholder": "Paste the key points of the job posting here if you want to keep the context.",
+      "jobDescriptionTooLong": "The job description is too long (20,000 characters max). Shorten it to run the analysis.",
       "reviewEyebrow": "New CV",
       "reviewTitle": "Review detected skills",
-      "reviewDescription": "The imported CV is already selected for this application. Quickly confirm the useful skills, then continue the form without leaving the page.",
+      "reviewDescription": "The imported CV is already selected for this application. Select the useful skills, then continue the form without leaving the page.",
       "reviewClose": "Close",
-      "reviewContinue": "Continue application",
+      "reviewCancel": "Cancel",
       "reviewSelectedCv": "Automatically selected CV",
+      "reviewAlreadyValidated": "already confirmed",
       "reviewPendingTitle": "Suggestions to confirm",
-      "reviewPendingHelp": "Keep the useful signals and remove noise before resuming the form.",
       "reviewPendingEmpty": "No pending suggestions. You can continue the application right away.",
-      "reviewVerifiedTitle": "Skills already kept",
-      "reviewVerifiedHelp": "These skills are already ready to be reused in future messages.",
-      "reviewConfirmAll": "Confirm all",
-      "reviewConfirm": "Confirm",
-      "reviewRemove": "Remove",
+      "reviewSelectAll": "Select all",
+      "reviewDeselectAll": "Deselect all",
+      "reviewSelectionCounter": "{{selected}} of {{total}} skills selected",
+      "reviewSearchPlaceholder": "Search a skill",
+      "reviewFilterAll": "All",
+      "reviewFilterSelected": "Selected",
+      "reviewFilterToReview": "To review",
+      "reviewEmptyResults": "No skill matches your search.",
+      "reviewSelectSkillAria": "Select {{name}}",
+      "reviewValidateAction": "Confirm {{count}} skills",
+      "reviewCloseConfirm": "You have unconfirmed selections. Close anyway?",
       "reviewActionError": "Unable to update this skill right now."
     },
     "initialStatus": "Initial status",

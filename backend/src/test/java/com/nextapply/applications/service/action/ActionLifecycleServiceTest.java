@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.nextapply.applications.dto.ApplicationActionResponse;
 import com.nextapply.applications.dto.CompleteActionRequest;
+import com.nextapply.applications.dto.RescheduleActionRequest;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.entity.MessageTemplate;
@@ -39,16 +40,16 @@ class ActionLifecycleServiceTest {
     private ApplicationActionRepository actionRepository;
 
     @Mock
-    private FollowUpContinuationService followUpContinuationService;
-
-    @Mock
-    private ActionSyncService actionSyncService;
+    private ApplicationActionPlanningService planningService;
 
     @Mock
     private MessageTemplateRepository messageTemplateRepository;
 
     @Mock
     private ActionReminderService actionReminderService;
+
+    @Mock
+    private com.nextapply.applications.service.recommendation.WorkingDayService workingDayService;
 
     @InjectMocks
     private ActionLifecycleService actionLifecycleService;
@@ -69,8 +70,8 @@ class ActionLifecycleServiceTest {
         action.setReasoningSummary("Startup + 4 jours ouvrés écoulés.");
 
         when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.findById(action.getId())).thenReturn(Optional.of(action));
         when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(followUpContinuationService.ensureFollowUp2(application)).thenReturn(Optional.empty());
 
         CompleteActionRequest request = new CompleteActionRequest("Email sent", null, null, null, null, null, null);
 
@@ -80,8 +81,7 @@ class ActionLifecycleServiceTest {
         assertNotNull(action.getCompletedAt());
         assertTrue(action.getReasoningSummary().contains("Completion note: Email sent"));
         assertEquals(ApplicationActionStatus.DONE, response.status());
-        verify(followUpContinuationService).ensureFollowUp2(application);
-        verify(actionSyncService).syncApplication(application);
+        verify(planningService).reconcile(application);
     }
 
     @Test
@@ -118,6 +118,7 @@ class ActionLifecycleServiceTest {
         action.setStatus(ApplicationActionStatus.PENDING);
 
         when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.findById(action.getId())).thenReturn(Optional.of(action));
         when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         MessageTemplate template = new MessageTemplate();
@@ -184,6 +185,7 @@ class ActionLifecycleServiceTest {
         action.setStatus(ApplicationActionStatus.PENDING);
 
         when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.findById(action.getId())).thenReturn(Optional.of(action));
         when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         actionLifecycleService.markDone(
@@ -225,5 +227,44 @@ class ActionLifecycleServiceTest {
         );
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+    }
+
+    @Test
+    void reschedulePreservesOriginalTargetDateAndNormalizesWindow() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+
+        ApplicationAction action = new ApplicationAction();
+        action.setId(UUID.randomUUID());
+        action.setApplication(application);
+        action.setActionType(ApplicationActionType.FOLLOW_UP_1);
+        action.setStatus(ApplicationActionStatus.PENDING);
+        action.setRecommendedFor(java.time.LocalDate.of(2026, 8, 10));
+        action.setTargetDate(java.time.LocalDate.of(2026, 8, 10));
+
+        when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.findById(action.getId())).thenReturn(Optional.of(action));
+        when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(workingDayService.nextWorkingDayOnOrAfter(java.time.LocalDate.of(2026, 8, 15)))
+                .thenReturn(java.time.LocalDate.of(2026, 8, 17));
+        when(workingDayService.addWorkingDays(java.time.LocalDate.of(2026, 8, 17), 2))
+                .thenReturn(java.time.LocalDate.of(2026, 8, 19));
+
+        ApplicationActionResponse response = actionLifecycleService.reschedule(
+                user,
+                action.getId(),
+                new RescheduleActionRequest(java.time.LocalDate.of(2026, 8, 15))
+        );
+
+        assertEquals(java.time.LocalDate.of(2026, 8, 10), action.getOriginalTargetDate());
+        assertEquals(java.time.LocalDate.of(2026, 8, 17), action.getTargetDate());
+        assertEquals(java.time.LocalDate.of(2026, 8, 17), action.getRecommendedFrom());
+        assertEquals(java.time.LocalDate.of(2026, 8, 19), action.getRecommendedUntil());
+        assertTrue(action.isManuallyRescheduled());
+        assertEquals(java.time.LocalDate.of(2026, 8, 17), response.targetDate());
+        verify(planningService).reconcile(application);
     }
 }

@@ -1,7 +1,9 @@
 package com.nextapply.applications.entity;
 
 import com.nextapply.applications.enums.ApplicationActionChannel;
+import com.nextapply.applications.enums.ApplicationActionReminderMode;
 import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationActionTimingStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.enums.MessageTemplateVariantStyle;
 import com.nextapply.shared.persistence.StringListJsonConverter;
@@ -52,6 +54,15 @@ public class ApplicationAction {
     @Column(name = "recommended_for")
     private LocalDate recommendedFor;
 
+    @Column(name = "recommended_from")
+    private LocalDate recommendedFrom;
+
+    @Column(name = "target_date")
+    private LocalDate targetDate;
+
+    @Column(name = "recommended_until")
+    private LocalDate recommendedUntil;
+
     @Column(name = "completed_at")
     private Instant completedAt;
 
@@ -67,9 +78,25 @@ public class ApplicationAction {
     @Column(name = "reasoning_summary", columnDefinition = "TEXT")
     private String reasoningSummary;
 
+    @Column(name = "reasoning_code", length = 100)
+    private String reasoningCode;
+
+    @Column(name = "reasoning_details", columnDefinition = "TEXT")
+    private String reasoningDetails;
+
+    @Column(name = "scheduling_policy_version", length = 50)
+    private String schedulingPolicyVersion;
+
+    @Column(name = "blocked_reason", length = 255)
+    private String blockedReason;
+
     @Enumerated(EnumType.STRING)
     @Column(length = 50)
     private ApplicationActionChannel channel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reminder_mode", nullable = false, length = 30)
+    private ApplicationActionReminderMode reminderMode = ApplicationActionReminderMode.NORMAL;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "target_contact_id")
@@ -98,6 +125,21 @@ public class ApplicationAction {
     @Column(name = "used_fit_statement_snapshot", columnDefinition = "TEXT")
     private String usedFitStatementSnapshot;
 
+    @Column(name = "primary_reminder_sent_at")
+    private Instant primaryReminderSentAt;
+
+    @Column(name = "final_reminder_sent_at")
+    private Instant finalReminderSentAt;
+
+    @Column(name = "manually_rescheduled", nullable = false)
+    private boolean manuallyRescheduled;
+
+    @Column(name = "original_target_date")
+    private LocalDate originalTargetDate;
+
+    @Column(name = "rescheduled_at")
+    private Instant rescheduledAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -114,5 +156,54 @@ public class ApplicationAction {
     @PreUpdate
     void onUpdate() {
         updatedAt = Instant.now();
+    }
+
+    public ApplicationActionTimingStatus resolveTimingStatus(LocalDate today) {
+        if (status == null) {
+            return ApplicationActionTimingStatus.UPCOMING;
+        }
+
+        return switch (status) {
+            case DONE -> ApplicationActionTimingStatus.DONE;
+            case SKIPPED -> ApplicationActionTimingStatus.SKIPPED;
+            case CANCELED -> ApplicationActionTimingStatus.CANCELED;
+            case PENDING -> resolvePendingTimingStatus(today);
+        };
+    }
+
+    private ApplicationActionTimingStatus resolvePendingTimingStatus(LocalDate today) {
+        if (blockedReason != null && !blockedReason.isBlank()) {
+            return ApplicationActionTimingStatus.BLOCKED;
+        }
+
+        LocalDate start = recommendedFrom != null
+                ? recommendedFrom
+                : (targetDate != null ? targetDate : recommendedFor);
+        LocalDate target = targetDate != null ? targetDate : recommendedFor;
+        LocalDate end = recommendedUntil != null
+                ? recommendedUntil
+                : (target != null ? target : start);
+
+        if (today == null || start == null || target == null || end == null) {
+            return ApplicationActionTimingStatus.UPCOMING;
+        }
+
+        if (today.isBefore(start)) {
+            return ApplicationActionTimingStatus.UPCOMING;
+        }
+
+        if (today.isEqual(target)) {
+            return ApplicationActionTimingStatus.DUE_TODAY;
+        }
+
+        if (today.isBefore(target)) {
+            return ApplicationActionTimingStatus.AVAILABLE;
+        }
+
+        if (!today.isAfter(end)) {
+            return ApplicationActionTimingStatus.WITHIN_WINDOW;
+        }
+
+        return ApplicationActionTimingStatus.OVERDUE;
     }
 }

@@ -8,7 +8,7 @@ import java.util.UUID;
 public record AnalyzeJobOfferRequest(
         @NotNull
         UUID cvId,
-        @Size(max = 5000)
+        @Size(max = 20000)
         String jobDescription,
         @Size(max = 4)
         List<String> selectedSkills

@@ -213,6 +213,20 @@ public abstract class AbstractIntegrationTest {
         return candidate;
     }
 
+    protected LocalDate addWorkingDays(LocalDate date, int workingDays) {
+        LocalDate candidate = date;
+        int added = 0;
+
+        while (added < workingDays) {
+            candidate = candidate.plusDays(1);
+            if (!isWeekend(candidate)) {
+                added++;
+            }
+        }
+
+        return candidate;
+    }
+
     protected AuthResponse registerUser(String email, String password) throws Exception {
         MvcResult result = mockMvc.perform(
                         org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/register")

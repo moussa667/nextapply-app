@@ -25,10 +25,10 @@ import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.repository.MessageTemplateRepository;
 import com.nextapply.applications.service.action.ActionLifecycleService;
-import com.nextapply.applications.service.action.ActionSyncService;
-import com.nextapply.applications.service.action.FollowUpContinuationService;
+import com.nextapply.applications.service.action.ApplicationActionPlanningService;
 import com.nextapply.applications.service.recommendation.FollowUpFeasibilityContext;
 import com.nextapply.applications.service.recommendation.FollowUpFeasibilityService;
+import com.nextapply.applications.service.recommendation.WorkingDayService;
 import com.nextapply.applications.service.reminder.ActionReminderService;
 import com.nextapply.users.entity.User;
 import java.time.LocalDate;
@@ -59,13 +59,13 @@ class MessageTemplateQaScenarioTest {
     private FollowUpFeasibilityService followUpFeasibilityService;
 
     @Mock
-    private FollowUpContinuationService followUpContinuationService;
-
-    @Mock
-    private ActionSyncService actionSyncService;
+    private ApplicationActionPlanningService planningService;
 
     @Mock
     private ActionReminderService actionReminderService;
+
+    @Mock
+    private WorkingDayService workingDayService;
 
     @InjectMocks
     private MessageTemplateSuggestionService messageTemplateSuggestionService;
@@ -248,6 +248,7 @@ class MessageTemplateQaScenarioTest {
 
         when(applicationRepository.findByIdAndUser(application.getId(), user)).thenReturn(Optional.of(application));
         when(actionRepository.findByIdAndApplication_User(action.getId(), user)).thenReturn(Optional.of(action));
+        when(actionRepository.findById(action.getId())).thenReturn(Optional.of(action));
         when(actionRepository.saveAndFlush(any(ApplicationAction.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(followUpFeasibilityService.resolve(application)).thenReturn(context);
         when(messageTemplateRepository.findVisibleByUserAndActionTypeAndChannel(
@@ -269,9 +270,6 @@ class MessageTemplateQaScenarioTest {
                 .orElseThrow();
 
         when(messageTemplateRepository.findVisibleById(selectedEntity.getId(), user)).thenReturn(Optional.of(selectedEntity));
-        if (scenario.actionType() == ApplicationActionType.FOLLOW_UP_1) {
-            when(followUpContinuationService.ensureFollowUp2(application)).thenReturn(Optional.empty());
-        }
 
         ApplicationActionResponse snapshotResponse = actionLifecycleService.markDone(
                 user,
@@ -355,8 +353,11 @@ class MessageTemplateQaScenarioTest {
                 hasKnownRecruiterLinkedin,
                 hasKnownRecruiterEmail,
                 hasKnownRecruiterLinkedin,
+                hasKnownRecruiterLinkedin,
+                false,
                 formalContact,
                 nudgeContact,
+                null,
                 contacts
         );
     }

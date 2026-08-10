@@ -6,7 +6,8 @@ public enum ApplicationCompanyType {
     STARTUP("Startup"),
     PME("PME"),
     ESN("ESN"),
-    BANK("Bank"),
+    RECRUITMENT_AGENCY("Recruitment agency"),
+    BANK_INSURANCE("Bank / Insurance"),
     LARGE_COMPANY("Large company"),
     OTHER("Other");
 
@@ -30,7 +31,9 @@ public enum ApplicationCompanyType {
             case "STARTUP" -> STARTUP;
             case "PME" -> PME;
             case "ESN" -> ESN;
-            case "BANK" -> BANK;
+            case "RECRUITMENT_AGENCY", "CABINET_RECRUTEMENT" -> RECRUITMENT_AGENCY;
+            // "BANK" is the legacy stored value from before the BANK_INSURANCE rename (Sprint 7.7).
+            case "BANK", "BANK_INSURANCE" -> BANK_INSURANCE;
             case "LARGE_COMPANY", "SCALE_UP", "SCALEUP", "GRAND_GROUPE", "GRANDGROUPE" -> LARGE_COMPANY;
             case "OTHER", "AUTRE", "CABINET", "REMOTE_FIRST" -> OTHER;
             default -> OTHER;

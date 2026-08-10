@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, OnInit, signal, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import {
   ApplicationChannel,
   ApplicationCompanyType,
   ApplicationDetail,
+  ApplicationProcessSpeed,
   ApplicationStatus,
   CreateApplicationRequest,
   JobOfferAnalysisResponse,
@@ -23,6 +24,51 @@ import { CurrentUserService } from '../../../../core/services/current-user.servi
 import { ProfileCvService } from '../../../../core/services/profile-cv.service';
 import { RemindersService } from '../../../../core/services/reminders.service';
 import { PageHeader } from '../../../../shared/ui/page-header/page-header';
+
+type UploadedCvSkillFilter = 'ALL' | 'SELECTED' | 'TO_REVIEW';
+
+type ConsigneKind =
+  | 'CLOSING_DATE'
+  | 'EXPECTED_RESPONSE'
+  | 'DO_NOT_CONTACT_BEFORE'
+  | 'URGENT'
+  | 'ROLLING'
+  | 'EXPLICIT_INVITATION'
+  | 'NO_FOLLOW_UP'
+  | 'OTHER';
+
+const ALL_CONSIGNE_KINDS: readonly ConsigneKind[] = [
+  'CLOSING_DATE',
+  'EXPECTED_RESPONSE',
+  'DO_NOT_CONTACT_BEFORE',
+  'URGENT',
+  'ROLLING',
+  'EXPLICIT_INVITATION',
+  'NO_FOLLOW_UP',
+  'OTHER',
+];
+
+const CONSIGNE_LABEL_KEYS: Record<ConsigneKind, string> = {
+  CLOSING_DATE: 'appForm.planning.applicationClosingDate',
+  EXPECTED_RESPONSE: 'appForm.advancedOptions.expectedResponseOption',
+  DO_NOT_CONTACT_BEFORE: 'appForm.planning.doNotContactBefore',
+  URGENT: 'appForm.planning.urgentRecruitment.label',
+  ROLLING: 'appForm.planning.rollingRecruitment.label',
+  EXPLICIT_INVITATION: 'appForm.planning.explicitContactInvitation.label',
+  NO_FOLLOW_UP: 'appForm.planning.employerSaysNoFollowUp.label',
+  OTHER: 'appForm.advancedOptions.otherOption',
+};
+
+/** A skill from the CV's dedicated SKILLS/COMPETENCES section, or with a high extraction confidence, is pre-checked; ambiguous ones are left for the user to review. */
+const RELIABLE_CV_SKILL_CONFIDENCE_THRESHOLD = 0.75;
+
+function isReliableCvSkillDetection(skill: CvSkill): boolean {
+  if (skill.sourceSection === 'SKILLS') {
+    return true;
+  }
+
+  return typeof skill.confidence === 'number' && skill.confidence >= RELIABLE_CV_SKILL_CONFIDENCE_THRESHOLD;
+}
 
 @Component({
   selector: 'app-application-form-page',
@@ -52,7 +98,6 @@ export class ApplicationFormPage implements OnInit {
   readonly cvReviewError = signal('');
   readonly applicationId = signal<string | null>(null);
   readonly legacyUnknownChannel = signal<string | null>(null);
-  readonly selectedChannel = signal<ApplicationChannel | ''>('');
   readonly selectedCvIdState = signal('');
   readonly jobDescriptionState = signal('');
   readonly relevantSkills = signal<string[]>([]);
@@ -62,12 +107,22 @@ export class ApplicationFormPage implements OnInit {
   readonly availableCvs = signal<ProfileCvSummary[]>([]);
   readonly uploadedCvReview = signal<ProfileCvDetail | null>(null);
   readonly loadingCvs = signal(true);
+  readonly selectedUploadedCvSkillIds = signal<ReadonlySet<string>>(new Set());
+  readonly uploadedCvSkillSearch = signal('');
+  readonly uploadedCvSkillFilter = signal<UploadedCvSkillFilter>('ALL');
+  private initialSelectedUploadedCvSkillIds = new Set<string>();
   private readonly lastAnalyzedCvId = signal<string | null>(null);
   private readonly lastAnalyzedJobDescription = signal('');
   readonly cvUploadInputId = 'application-form-cv-upload';
+  @ViewChild('reviewModalPanel') private reviewModalPanelRef?: ElementRef<HTMLElement>;
   readonly isEditMode = computed(() => Boolean(this.applicationId()));
-  readonly showManualContactSignal = computed(() => this.selectedChannel() !== 'DIRECT_EMAIL');
-  readonly showRecruiterEmailSignal = computed(() => this.selectedChannel() !== 'DIRECT_EMAIL');
+  readonly editingDateTime = signal(false);
+  readonly personalizationExpanded = signal(false);
+  readonly activeConsigneKinds = signal<ConsigneKind[]>([]);
+  readonly advancedOptionsHasData = signal(false);
+  readonly availableConsigneKinds = computed(() =>
+    ALL_CONSIGNE_KINDS.filter((kind) => !this.activeConsigneKinds().includes(kind)),
+  );
   readonly availableMainSkills = computed(() =>
     dedupeSkills(this.currentUserService.currentUser()?.mainSkills ?? []),
   );
@@ -77,9 +132,31 @@ export class ApplicationFormPage implements OnInit {
   readonly uploadedCvPendingSkills = computed(() =>
     (this.uploadedCvReview()?.skills ?? []).filter((skill) => !skill.verified && !skill.manuallyAdded),
   );
-  readonly uploadedCvVerifiedSkills = computed(() =>
-    (this.uploadedCvReview()?.skills ?? []).filter((skill) => skill.verified || skill.manuallyAdded),
-  );
+  readonly uploadedCvPendingSkillsTotal = computed(() => this.uploadedCvPendingSkills().length);
+  readonly uploadedCvSelectedSkillsCount = computed(() => this.selectedUploadedCvSkillIds().size);
+  readonly uploadedCvSomeSkillsSelected = computed(() => this.uploadedCvSelectedSkillsCount() > 0);
+  readonly uploadedCvAllSkillsSelected = computed(() => {
+    const total = this.uploadedCvPendingSkillsTotal();
+    return total > 0 && this.uploadedCvSelectedSkillsCount() === total;
+  });
+  readonly filteredUploadedCvPendingSkills = computed(() => {
+    const query = this.uploadedCvSkillSearch().trim().toLowerCase();
+    const filter = this.uploadedCvSkillFilter();
+    const selected = this.selectedUploadedCvSkillIds();
+
+    return this.uploadedCvPendingSkills().filter((skill) => {
+      if (query && !skill.displayName.toLowerCase().includes(query)) {
+        return false;
+      }
+      if (filter === 'SELECTED' && !selected.has(skill.id)) {
+        return false;
+      }
+      if (filter === 'TO_REVIEW' && selected.has(skill.id)) {
+        return false;
+      }
+      return true;
+    });
+  });
   readonly visibleOfferAnalysis = computed(() => {
     const analysis = this.offerAnalysis();
     if (!analysis) {
@@ -105,12 +182,6 @@ export class ApplicationFormPage implements OnInit {
       !this.visibleOfferAnalysis() ||
       this.visibleOfferAnalysis()?.manualFallbackRecommended === true,
   );
-  readonly followUpSignalHintKey = computed(() =>
-    this.selectedChannel() === 'DIRECT_EMAIL'
-      ? 'appForm.followUpSignals.channelHintDirectEmail'
-      : 'appForm.followUpSignals.channelHintDefault',
-  );
-
   readonly form = new FormGroup({
     companyName: new FormControl('', {
       nonNullable: true,
@@ -133,12 +204,25 @@ export class ApplicationFormPage implements OnInit {
     companyType: new FormControl<ApplicationCompanyType | ''>('', {
       nonNullable: true,
     }),
+    processSpeed: new FormControl<ApplicationProcessSpeed | ''>('', { nonNullable: true }),
     jobUrl: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2048)] }),
     notes: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(5000)] }),
+    applicationClosingDate: new FormControl('', { nonNullable: true }),
+    employerExpectedResponseDate: new FormControl('', { nonNullable: true }),
+    employerResponseDelayDays: new FormControl<number | null>(null),
+    doNotContactBefore: new FormControl('', { nonNullable: true }),
+    employerSaysNoFollowUp: new FormControl(false, { nonNullable: true }),
+    rollingRecruitment: new FormControl(false, { nonNullable: true }),
+    urgentRecruitment: new FormControl(false, { nonNullable: true }),
+    explicitContactInvitation: new FormControl(false, { nonNullable: true }),
+    explicitInstructionNotes: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(5000)],
+    }),
     selectedCvId: new FormControl('', { nonNullable: true }),
     jobDescription: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(5000)],
+      validators: [Validators.maxLength(20000)],
     }),
     requiredSkillsText: new FormControl('', {
       nonNullable: true,
@@ -161,17 +245,19 @@ export class ApplicationFormPage implements OnInit {
   protected readonly statusOptions = APPLICATION_STATUS_OPTIONS;
   protected readonly channelOptions = APPLICATION_CHANNEL_OPTIONS;
   protected readonly companyTypeOptions = APPLICATION_COMPANY_TYPE_VALUES;
+  protected readonly processSpeedOptions: readonly ApplicationProcessSpeed[] = [
+    'FAST',
+    'STANDARD',
+    'SLOW',
+    'UNKNOWN',
+  ] as const;
 
   ngOnInit(): void {
     this.currentUserService.hydrate().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     this.loadCvOptions();
 
-    this.selectedChannel.set(this.form.controls.applicationChannel.value);
     this.selectedCvIdState.set(this.form.controls.selectedCvId.value);
     this.jobDescriptionState.set(this.form.controls.jobDescription.value);
-    this.form.controls.applicationChannel.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => this.selectedChannel.set(value));
 
     this.form.controls.selectedCvId.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -343,6 +429,89 @@ export class ApplicationFormPage implements OnInit {
     return !this.isRelevantSkillSelected(skill) && this.relevantSkills().length >= 4;
   }
 
+  dateTimeSummary(): string {
+    const date = this.form.controls.applicationDate.value;
+    const time = this.form.controls.applicationTime.value;
+
+    if (!date) {
+      return '';
+    }
+
+    const [year, month, day] = date.split('-');
+    const formattedDate = year && month && day ? `${day}/${month}/${year}` : date;
+
+    return time ? `${formattedDate} · ${time}` : formattedDate;
+  }
+
+  consigneLabelKey(kind: ConsigneKind): string {
+    return CONSIGNE_LABEL_KEYS[kind];
+  }
+
+  onConsigneSelected(event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const value = select.value as ConsigneKind | '';
+    select.value = '';
+
+    if (value) {
+      this.addConsigne(value);
+    }
+  }
+
+  addConsigne(kind: ConsigneKind): void {
+    if (this.activeConsigneKinds().includes(kind)) {
+      return;
+    }
+
+    this.activeConsigneKinds.set([...this.activeConsigneKinds(), kind]);
+
+    switch (kind) {
+      case 'URGENT':
+        this.form.controls.urgentRecruitment.setValue(true);
+        break;
+      case 'ROLLING':
+        this.form.controls.rollingRecruitment.setValue(true);
+        break;
+      case 'EXPLICIT_INVITATION':
+        this.form.controls.explicitContactInvitation.setValue(true);
+        break;
+      case 'NO_FOLLOW_UP':
+        this.form.controls.employerSaysNoFollowUp.setValue(true);
+        break;
+    }
+  }
+
+  removeConsigne(kind: ConsigneKind): void {
+    this.activeConsigneKinds.set(this.activeConsigneKinds().filter((activeKind) => activeKind !== kind));
+
+    switch (kind) {
+      case 'CLOSING_DATE':
+        this.form.controls.applicationClosingDate.setValue('');
+        break;
+      case 'EXPECTED_RESPONSE':
+        this.form.controls.employerExpectedResponseDate.setValue('');
+        this.form.controls.employerResponseDelayDays.setValue(null);
+        break;
+      case 'DO_NOT_CONTACT_BEFORE':
+        this.form.controls.doNotContactBefore.setValue('');
+        break;
+      case 'URGENT':
+        this.form.controls.urgentRecruitment.setValue(false);
+        break;
+      case 'ROLLING':
+        this.form.controls.rollingRecruitment.setValue(false);
+        break;
+      case 'EXPLICIT_INVITATION':
+        this.form.controls.explicitContactInvitation.setValue(false);
+        break;
+      case 'NO_FOLLOW_UP':
+        this.form.controls.employerSaysNoFollowUp.setValue(false);
+        break;
+      case 'OTHER':
+        this.form.controls.explicitInstructionNotes.setValue('');
+        break;
+    }
+  }
+
   onCvUploadSelected(event: Event): void {
     const input = event.target as HTMLInputElement | null;
     const file = input?.files?.[0];
@@ -364,7 +533,7 @@ export class ApplicationFormPage implements OnInit {
           this.upsertAvailableCv(uploadedCv);
           this.form.controls.selectedCvId.setValue(uploadedCv.id);
           this.uploadedCvReview.set(uploadedCv);
-          this.reviewingUploadedCv.set(true);
+          this.openUploadedCvReview(uploadedCv);
           this.loadCvOptions(uploadedCv.id);
 
           if (input) {
@@ -380,63 +549,86 @@ export class ApplicationFormPage implements OnInit {
       });
   }
 
-  closeUploadedCvReview(): void {
-    this.reviewingUploadedCv.set(false);
-    this.cvReviewError.set('');
+  /** Explicit dismiss (Annuler / header close): no confirmation, always closes. */
+  cancelUploadedCvReview(): void {
+    this.closeUploadedCvReviewInternal();
   }
 
-  confirmUploadedCvSkill(skill: CvSkill): void {
+  /** Implicit dismiss (Escape / backdrop click): confirms first if the user made unconfirmed selection changes. */
+  requestCloseUploadedCvReview(): void {
+    if (this.uploadedCvReviewHasUnsavedChanges()) {
+      if (!window.confirm(this.translate.instant('appForm.personalization.reviewCloseConfirm'))) {
+        return;
+      }
+    }
+
+    this.closeUploadedCvReviewInternal();
+  }
+
+  onUploadedCvReviewKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.requestCloseUploadedCvReview();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      this.trapUploadedCvReviewFocus(event);
+    }
+  }
+
+  isUploadedCvSkillSelected(skillId: string): boolean {
+    return this.selectedUploadedCvSkillIds().has(skillId);
+  }
+
+  toggleUploadedCvSkillSelection(skillId: string): void {
+    const next = new Set(this.selectedUploadedCvSkillIds());
+    if (next.has(skillId)) {
+      next.delete(skillId);
+    } else {
+      next.add(skillId);
+    }
+    this.selectedUploadedCvSkillIds.set(next);
+  }
+
+  toggleSelectAllUploadedCvSkills(): void {
+    if (this.uploadedCvAllSkillsSelected()) {
+      this.selectedUploadedCvSkillIds.set(new Set());
+    } else {
+      this.selectedUploadedCvSkillIds.set(new Set(this.uploadedCvPendingSkills().map((skill) => skill.id)));
+    }
+  }
+
+  deselectAllUploadedCvSkills(): void {
+    this.selectedUploadedCvSkillIds.set(new Set());
+  }
+
+  updateUploadedCvSkillSearch(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    this.uploadedCvSkillSearch.set(input?.value ?? '');
+  }
+
+  setUploadedCvSkillFilter(filter: UploadedCvSkillFilter): void {
+    this.uploadedCvSkillFilter.set(filter);
+  }
+
+  validateSelectedUploadedCvSkills(): void {
     const review = this.uploadedCvReview();
 
     if (!review) {
       return;
     }
 
-    this.reviewBusy.set(true);
-    this.cvReviewError.set('');
+    const selectedIds = this.selectedUploadedCvSkillIds();
+    const skillsToConfirm = this.uploadedCvPendingSkills().filter((skill) => selectedIds.has(skill.id));
 
-    this.profileCvService
-      .updateSkill(review.id, skill.id, { verified: true })
-      .pipe(finalize(() => this.reviewBusy.set(false)))
-      .subscribe({
-        next: (updatedSkill) => this.upsertUploadedCvSkill(updatedSkill),
-        error: () => {
-          this.cvReviewError.set(this.translate.instant('appForm.personalization.reviewActionError'));
-        },
-      });
-  }
-
-  removeUploadedCvSkill(skillId: string): void {
-    const review = this.uploadedCvReview();
-
-    if (!review) {
-      return;
-    }
-
-    this.reviewBusy.set(true);
-    this.cvReviewError.set('');
-
-    this.profileCvService
-      .deleteSkill(review.id, skillId)
-      .pipe(finalize(() => this.reviewBusy.set(false)))
-      .subscribe({
-        next: () => this.deleteUploadedCvSkillLocally(skillId),
-        error: () => {
-          this.cvReviewError.set(this.translate.instant('appForm.personalization.reviewActionError'));
-        },
-      });
-  }
-
-  confirmAllUploadedCvSkills(): void {
-    const review = this.uploadedCvReview();
-    const pendingSkills = this.uploadedCvPendingSkills();
-
-    if (!review || pendingSkills.length === 0) {
+    if (skillsToConfirm.length === 0) {
+      this.closeUploadedCvReviewInternal();
       return;
     }
 
     this.runUploadedCvBatch(
-      pendingSkills.map((skill) =>
+      skillsToConfirm.map((skill) =>
         this.profileCvService.updateSkill(review.id, skill.id, { verified: true }).pipe(
           map((updatedSkill) => ({ ok: true as const, skill: updatedSkill })),
           catchError(() => of({ ok: false as const })),
@@ -446,6 +638,9 @@ export class ApplicationFormPage implements OnInit {
         const updatedSkills = results.flatMap((result) => (result.ok ? [result.skill] : []));
         if (updatedSkills.length > 0) {
           this.applyUploadedCvSkillUpdates(updatedSkills);
+        }
+        if (results.every((result) => result.ok)) {
+          this.closeUploadedCvReviewInternal();
         }
       },
     );
@@ -515,8 +710,18 @@ export class ApplicationFormPage implements OnInit {
           : '',
       location: application.location ?? '',
       companyType: application.companyType ?? '',
+      processSpeed: application.processSpeed ?? '',
       jobUrl: application.jobUrl ?? '',
       notes: application.notes ?? '',
+      applicationClosingDate: toDateInputValue(application.applicationClosingDate),
+      employerExpectedResponseDate: toDateInputValue(application.employerExpectedResponseDate),
+      employerResponseDelayDays: application.employerResponseDelayDays ?? null,
+      doNotContactBefore: toDateInputValue(application.doNotContactBefore),
+      employerSaysNoFollowUp: application.employerSaysNoFollowUp,
+      rollingRecruitment: application.rollingRecruitment,
+      urgentRecruitment: application.urgentRecruitment,
+      explicitContactInvitation: application.explicitContactInvitation,
+      explicitInstructionNotes: application.explicitInstructionNotes ?? '',
       selectedCvId: application.selectedCvId ?? '',
       jobDescription: application.jobDescription ?? '',
       requiredSkillsText: (application.requiredSkills ?? []).join(', '),
@@ -527,6 +732,14 @@ export class ApplicationFormPage implements OnInit {
       currentStatus: application.currentStatus,
       doNotFollowUp: application.doNotFollowUp,
     });
+    this.editingDateTime.set(true);
+    this.activeConsigneKinds.set(this.computeActiveConsigneKinds(application));
+    this.advancedOptionsHasData.set(this.computeAdvancedOptionsHasData(application));
+    this.personalizationExpanded.set(
+      !!application.jobDescription ||
+        !!application.skillAnalysis ||
+        (application.relevantSkills ?? []).length > 0,
+    );
     this.relevantSkills.set([...(application.relevantSkills ?? [])]);
     this.customRelevantSkill.set('');
     this.relevantSkillsHint.set('');
@@ -555,6 +768,48 @@ export class ApplicationFormPage implements OnInit {
     }
   }
 
+  private computeActiveConsigneKinds(application: ApplicationDetail): ConsigneKind[] {
+    const kinds: ConsigneKind[] = [];
+
+    if (application.applicationClosingDate) {
+      kinds.push('CLOSING_DATE');
+    }
+    if (application.employerExpectedResponseDate || application.employerResponseDelayDays != null) {
+      kinds.push('EXPECTED_RESPONSE');
+    }
+    if (application.doNotContactBefore) {
+      kinds.push('DO_NOT_CONTACT_BEFORE');
+    }
+    if (application.urgentRecruitment) {
+      kinds.push('URGENT');
+    }
+    if (application.rollingRecruitment) {
+      kinds.push('ROLLING');
+    }
+    if (application.explicitContactInvitation) {
+      kinds.push('EXPLICIT_INVITATION');
+    }
+    if (application.employerSaysNoFollowUp) {
+      kinds.push('NO_FOLLOW_UP');
+    }
+    if (application.explicitInstructionNotes) {
+      kinds.push('OTHER');
+    }
+
+    return kinds;
+  }
+
+  private computeAdvancedOptionsHasData(application: ApplicationDetail): boolean {
+    return (
+      !!application.processSpeed ||
+      application.doNotFollowUp ||
+      !!application.location ||
+      !!application.jobUrl ||
+      !!application.notes ||
+      this.computeActiveConsigneKinds(application).length > 0
+    );
+  }
+
   private syncAnalysisSelection(nextSkills: string[]): void {
     const currentAnalysis = this.offerAnalysis();
 
@@ -580,9 +835,19 @@ export class ApplicationFormPage implements OnInit {
       applicationChannel: raw.applicationChannel || null,
       location: toNullable(raw.location),
       companyType: raw.companyType || null,
+      processSpeed: raw.processSpeed || null,
       jobUrl: toNullable(raw.jobUrl),
       notes: toNullable(raw.notes),
       jobDescription: toNullable(raw.jobDescription),
+      applicationClosingDate: toNullable(raw.applicationClosingDate),
+      employerExpectedResponseDate: toNullable(raw.employerExpectedResponseDate),
+      employerResponseDelayDays: normalizeDelayDays(raw.employerResponseDelayDays),
+      doNotContactBefore: toNullable(raw.doNotContactBefore),
+      employerSaysNoFollowUp: raw.employerSaysNoFollowUp,
+      rollingRecruitment: raw.rollingRecruitment,
+      urgentRecruitment: raw.urgentRecruitment,
+      explicitContactInvitation: raw.explicitContactInvitation,
+      explicitInstructionNotes: toNullable(raw.explicitInstructionNotes),
       selectedCvId: raw.selectedCvId || null,
       requiredSkills: toSkillList(raw.requiredSkillsText),
       relevantSkills: this.relevantSkills(),
@@ -607,9 +872,19 @@ export class ApplicationFormPage implements OnInit {
       applicationChannel: raw.applicationChannel || null,
       location: toNullable(raw.location),
       companyType: raw.companyType || null,
+      processSpeed: raw.processSpeed || null,
       jobUrl: toNullable(raw.jobUrl),
       notes: toNullable(raw.notes),
       jobDescription: toNullable(raw.jobDescription),
+      applicationClosingDate: toNullable(raw.applicationClosingDate),
+      employerExpectedResponseDate: toNullable(raw.employerExpectedResponseDate),
+      employerResponseDelayDays: normalizeDelayDays(raw.employerResponseDelayDays),
+      doNotContactBefore: toNullable(raw.doNotContactBefore),
+      employerSaysNoFollowUp: raw.employerSaysNoFollowUp,
+      rollingRecruitment: raw.rollingRecruitment,
+      urgentRecruitment: raw.urgentRecruitment,
+      explicitContactInvitation: raw.explicitContactInvitation,
+      explicitInstructionNotes: toNullable(raw.explicitInstructionNotes),
       selectedCvId: raw.selectedCvId || null,
       requiredSkills: toSkillList(raw.requiredSkillsText),
       relevantSkills: this.relevantSkills(),
@@ -690,20 +965,6 @@ export class ApplicationFormPage implements OnInit {
       });
   }
 
-  private upsertUploadedCvSkill(skill: CvSkill): void {
-    const review = this.uploadedCvReview();
-
-    if (!review) {
-      return;
-    }
-
-    const nextSkills = sortCvSkills(
-      review.skills.map((existingSkill) => (existingSkill.id === skill.id ? skill : existingSkill)),
-    );
-
-    this.updateUploadedCvReview(review, nextSkills);
-  }
-
   private applyUploadedCvSkillUpdates(skills: CvSkill[]): void {
     const review = this.uploadedCvReview();
 
@@ -717,15 +978,73 @@ export class ApplicationFormPage implements OnInit {
     this.updateUploadedCvReview(review, nextSkills);
   }
 
-  private deleteUploadedCvSkillLocally(skillId: string): void {
-    const review = this.uploadedCvReview();
+  private openUploadedCvReview(review: ProfileCvDetail): void {
+    const preselected = new Set(
+      review.skills
+        .filter((skill) => !skill.verified && !skill.manuallyAdded && isReliableCvSkillDetection(skill))
+        .map((skill) => skill.id),
+    );
 
-    if (!review) {
+    this.selectedUploadedCvSkillIds.set(preselected);
+    this.initialSelectedUploadedCvSkillIds = new Set(preselected);
+    this.uploadedCvSkillSearch.set('');
+    this.uploadedCvSkillFilter.set('ALL');
+    this.cvReviewError.set('');
+    this.reviewingUploadedCv.set(true);
+
+    setTimeout(() => this.reviewModalPanelRef?.nativeElement.focus(), 0);
+  }
+
+  private closeUploadedCvReviewInternal(): void {
+    this.reviewingUploadedCv.set(false);
+    this.cvReviewError.set('');
+  }
+
+  private uploadedCvReviewHasUnsavedChanges(): boolean {
+    const current = this.selectedUploadedCvSkillIds();
+    const initial = this.initialSelectedUploadedCvSkillIds;
+
+    if (current.size !== initial.size) {
+      return true;
+    }
+
+    for (const id of current) {
+      if (!initial.has(id)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  private trapUploadedCvReviewFocus(event: KeyboardEvent): void {
+    const panel = this.reviewModalPanelRef?.nativeElement;
+
+    if (!panel) {
       return;
     }
 
-    const nextSkills = review.skills.filter((skill) => skill.id !== skillId);
-    this.updateUploadedCvReview(review, nextSkills);
+    const focusable = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((element) => element.offsetParent !== null);
+
+    if (focusable.length === 0) {
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || active === panel)) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   private updateUploadedCvReview(review: ProfileCvDetail, skills: CvSkill[]): void {
@@ -757,6 +1076,14 @@ function toDateInputValue(value?: string | null): string {
 
 function toTimeInputValue(value?: string | null): string {
   return value ? value.slice(0, 5) : currentTimeInputValue();
+}
+
+function normalizeDelayDays(value: number | null | undefined): number | null {
+  if (value === null || value === undefined || Number.isNaN(value)) {
+    return null;
+  }
+
+  return value >= 0 ? value : null;
 }
 
 function toNullable(value: string): string | null {

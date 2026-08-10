@@ -11,13 +11,15 @@ export type ApplicationCompanyType =
   | 'STARTUP'
   | 'PME'
   | 'ESN'
-  | 'BANK'
+  | 'RECRUITMENT_AGENCY'
+  | 'BANK_INSURANCE'
   | 'LARGE_COMPANY'
   | 'OTHER';
 
 export type ApplicationChannel =
   | 'DIRECT_EMAIL'
   | 'COMPANY_WEBSITE'
+  | 'LINKEDIN_DIRECT_MESSAGE'
   | 'LINKEDIN_EASY_APPLY'
   | 'WELCOME_TO_THE_JUNGLE'
   | 'JOB_BOARD'
@@ -25,13 +27,39 @@ export type ApplicationChannel =
   | 'RECRUITER_OUTREACH'
   | 'OTHER'
   | 'UNKNOWN';
+export type ApplicationProcessSpeed = 'FAST' | 'STANDARD' | 'SLOW' | 'UNKNOWN';
 
 export type ApplicationContactType = 'RECRUITER' | 'HIRING_MANAGER' | 'HR' | 'REFERRER' | 'OTHER';
+export type ApplicationContactConnectionStatus =
+  | 'UNKNOWN'
+  | 'NOT_CONNECTED'
+  | 'REQUEST_PENDING'
+  | 'CONNECTED';
+export type ApplicationContactChannel = 'LINKEDIN' | 'EMAIL' | 'OTHER' | 'UNKNOWN';
 
-export type ApplicationActionType = 'NUDGE' | 'FOLLOW_UP_1' | 'FOLLOW_UP_2' | 'NOTE';
+export type ApplicationActionType =
+  | 'FIND_CONTACT'
+  | 'SEND_CONNECTION_REQUEST'
+  | 'SEND_NUDGE'
+  | 'CHECK_PORTAL_STATUS'
+  | 'NUDGE'
+  | 'FOLLOW_UP_1'
+  | 'FOLLOW_UP_2'
+  | 'NOTE';
 export type ApplicationFollowUpState = 'BLOCKED' | 'SCHEDULED' | 'UNSCHEDULED';
 
 export type ApplicationActionChannel = 'EMAIL' | 'LINKEDIN' | 'PHONE' | 'OTHER';
+export type ApplicationActionTimingStatus =
+  | 'UPCOMING'
+  | 'AVAILABLE'
+  | 'DUE_TODAY'
+  | 'WITHIN_WINDOW'
+  | 'OVERDUE'
+  | 'BLOCKED'
+  | 'DONE'
+  | 'SKIPPED'
+  | 'CANCELED';
+export type ApplicationActionReminderMode = 'NORMAL' | 'REINFORCED' | 'IN_APP_ONLY';
 export type MessageTemplateVariantStyle = 'CONCISE' | 'PERSONALIZED';
 export type ActionReminderType = 'DAY_BEFORE' | 'SAME_DAY' | 'OVERDUE_NUDGE';
 export type ActionReminderChannel = 'IN_APP' | 'EMAIL';
@@ -42,6 +70,8 @@ export type FollowUpFeasibility =
   | 'PORTAL_ONLY'
   | 'UNKNOWN';
 export type RecommendationKind =
+  | 'CONTACT_PREP'
+  | 'PORTAL_CHECK'
   | 'FORMAL_FOLLOW_UP'
   | 'NUDGE'
   | 'FIND_CONTACT_FIRST'
@@ -94,11 +124,23 @@ export const APPLICATION_CONTACT_TYPE_OPTIONS: readonly ApplicationOption<Applic
   { value: 'OTHER', label: 'Autre', description: 'Contact utile au dossier' },
 ] as const;
 
+export const APPLICATION_CONTACT_CHANNEL_OPTIONS: readonly ApplicationOption<ApplicationContactChannel>[] = [
+  { value: 'LINKEDIN', label: 'LinkedIn', description: 'Joignable via LinkedIn' },
+  { value: 'EMAIL', label: 'Email', description: 'Joignable par email' },
+  { value: 'OTHER', label: 'Autre', description: 'Téléphone, en personne, autre moyen' },
+  { value: 'UNKNOWN', label: 'Je ne sais pas encore', description: 'Canal à préciser plus tard' },
+] as const;
+
 export const APPLICATION_CHANNEL_OPTIONS: readonly ApplicationOption<
   Exclude<ApplicationChannel, 'UNKNOWN'>
 >[] = [
   { value: 'DIRECT_EMAIL', label: 'Email direct', description: 'Candidature envoyée directement par email' },
   { value: 'COMPANY_WEBSITE', label: 'Site entreprise', description: 'Candidature via site carrière' },
+  {
+    value: 'LINKEDIN_DIRECT_MESSAGE',
+    label: 'Message privé LinkedIn',
+    description: 'Candidature ou prise de contact envoyée directement via LinkedIn',
+  },
   {
     value: 'LINKEDIN_EASY_APPLY',
     label: 'LinkedIn Easy Apply',
@@ -123,7 +165,8 @@ export const APPLICATION_COMPANY_TYPE_VALUES: readonly ApplicationCompanyType[] 
   'STARTUP',
   'PME',
   'ESN',
-  'BANK',
+  'RECRUITMENT_AGENCY',
+  'BANK_INSURANCE',
   'LARGE_COMPANY',
   'OTHER',
 ] as const;
@@ -153,6 +196,18 @@ export interface ApplicationDetail extends ApplicationSummary {
   jobUrl?: string | null;
   notes?: string | null;
   jobDescription?: string | null;
+  processSpeed?: ApplicationProcessSpeed | null;
+  applicationClosingDate?: string | null;
+  employerExpectedResponseDate?: string | null;
+  responseReceivedAt?: string | null;
+  nextExpectedContactDate?: string | null;
+  employerResponseDelayDays?: number | null;
+  doNotContactBefore?: string | null;
+  employerSaysNoFollowUp: boolean;
+  rollingRecruitment: boolean;
+  urgentRecruitment: boolean;
+  explicitContactInvitation: boolean;
+  explicitInstructionNotes?: string | null;
   selectedCvId?: string | null;
   requiredSkills: string[];
   relevantSkills: string[];
@@ -198,9 +253,14 @@ export interface ApplicationContact {
   fullName: string;
   email?: string | null;
   linkedinUrl?: string | null;
+  phone?: string | null;
   city?: string | null;
   roleOrTitle?: string | null;
   contactType: ApplicationContactType;
+  channel?: ApplicationContactChannel | null;
+  connectionStatus?: ApplicationContactConnectionStatus | null;
+  connectionRequestedAt?: string | null;
+  connectedAt?: string | null;
   notes?: string | null;
   primaryContact: boolean;
   createdAt: string;
@@ -213,9 +273,14 @@ export interface ApplicationContactSuggestion {
   fullName: string;
   email?: string | null;
   linkedinUrl?: string | null;
+  phone?: string | null;
   city?: string | null;
   roleOrTitle?: string | null;
   contactType: ApplicationContactType;
+  channel?: ApplicationContactChannel | null;
+  connectionStatus?: ApplicationContactConnectionStatus | null;
+  connectionRequestedAt?: string | null;
+  connectedAt?: string | null;
   notes?: string | null;
   primaryContact: boolean;
   sourceJobTitle: string;
@@ -230,15 +295,25 @@ export interface ApplicationRecommendation {
   recommendationKind?: RecommendationKind | null;
   recommendedActionType?: ApplicationActionType | null;
   recommendedFor?: string | null;
+  recommendedFrom?: string | null;
+  targetDate?: string | null;
+  recommendedUntil?: string | null;
   channel?: ApplicationActionChannel | null;
   followUpFeasibility?: FollowUpFeasibility | null;
   reasoningKey?: string | null;
+  explanation?: string | null;
   blocked: boolean;
   blockingReasonKey?: string | null;
   guidanceTitleKey?: string | null;
   guidanceStepKeys?: string[] | null;
   suggestedTargetType?: RecommendationTargetType | null;
   suggestedMessageApproach?: SuggestedMessageApproach | null;
+  timingStatus?: ApplicationActionTimingStatus | null;
+  availableNow: boolean;
+  canPrepareMessage: boolean;
+  targetContactId?: string | null;
+  targetContactName?: string | null;
+  schedulingPolicyVersion?: string | null;
 }
 
 export interface ApplicationActionPlan {
@@ -254,8 +329,10 @@ export interface ActionSummary {
   actionType: ApplicationActionType;
   status: ApplicationActionStatus;
   recommendedFor?: string | null;
+  targetDate?: string | null;
   channel?: ApplicationActionChannel | null;
   reasoningSummary?: string | null;
+  timingStatus?: ApplicationActionTimingStatus | null;
   isOverdue: boolean;
 }
 
@@ -300,11 +377,20 @@ export interface ApplicationAction {
   actionType: ApplicationActionType;
   status: ApplicationActionStatus;
   recommendedFor?: string | null;
+  recommendedFrom?: string | null;
+  targetDate?: string | null;
+  recommendedUntil?: string | null;
   completedAt?: string | null;
   skippedAt?: string | null;
   canceledAt?: string | null;
   channel?: ApplicationActionChannel | null;
   reasoningSummary?: string | null;
+  reasoningCode?: string | null;
+  reasoningDetails?: string | null;
+  explanation?: string | null;
+  schedulingPolicyVersion?: string | null;
+  blockedReason?: string | null;
+  reminderMode?: ApplicationActionReminderMode | null;
   targetContactId?: string | null;
   targetContactName?: string | null;
   usedMessageTemplateId?: string | null;
@@ -316,8 +402,15 @@ export interface ApplicationAction {
   usedFitStatementSnapshot?: string | null;
   createdAt: string;
   updatedAt: string;
+  timingStatus?: ApplicationActionTimingStatus | null;
+  blocked: boolean;
+  availableNow: boolean;
+  canPrepareMessage: boolean;
   isOverdue: boolean;
   canceledByRule: boolean;
+  manuallyRescheduled: boolean;
+  originalTargetDate?: string | null;
+  rescheduledAt?: string | null;
 }
 
 export interface UpdateActionStateRequest {
@@ -331,6 +424,10 @@ export interface CompleteActionRequest extends UpdateActionStateRequest {
   messageVariant?: MessageTemplateVariantStyle | null;
   messagePersonalizationSkills?: string[] | null;
   usedFitStatement?: string | null;
+}
+
+export interface RescheduleActionRequest {
+  targetDate: string;
 }
 
 export interface ApplicationsQuery {
@@ -397,6 +494,18 @@ export interface CreateApplicationRequest {
   jobUrl?: string | null;
   notes?: string | null;
   jobDescription?: string | null;
+  processSpeed?: ApplicationProcessSpeed | null;
+  applicationClosingDate?: string | null;
+  employerExpectedResponseDate?: string | null;
+  responseReceivedAt?: string | null;
+  nextExpectedContactDate?: string | null;
+  employerResponseDelayDays?: number | null;
+  doNotContactBefore?: string | null;
+  employerSaysNoFollowUp?: boolean | null;
+  rollingRecruitment?: boolean | null;
+  urgentRecruitment?: boolean | null;
+  explicitContactInvitation?: boolean | null;
+  explicitInstructionNotes?: string | null;
   selectedCvId?: string | null;
   requiredSkills?: string[] | null;
   relevantSkills?: string[] | null;
@@ -420,6 +529,18 @@ export interface UpdateApplicationRequest {
   jobUrl?: string | null;
   notes?: string | null;
   jobDescription?: string | null;
+  processSpeed?: ApplicationProcessSpeed | null;
+  applicationClosingDate?: string | null;
+  employerExpectedResponseDate?: string | null;
+  responseReceivedAt?: string | null;
+  nextExpectedContactDate?: string | null;
+  employerResponseDelayDays?: number | null;
+  doNotContactBefore?: string | null;
+  employerSaysNoFollowUp?: boolean | null;
+  rollingRecruitment?: boolean | null;
+  urgentRecruitment?: boolean | null;
+  explicitContactInvitation?: boolean | null;
+  explicitInstructionNotes?: string | null;
   selectedCvId?: string | null;
   requiredSkills?: string[] | null;
   relevantSkills?: string[] | null;
@@ -462,9 +583,12 @@ export interface SaveApplicationContactRequest {
   fullName: string;
   email?: string | null;
   linkedinUrl?: string | null;
+  phone?: string | null;
   city?: string | null;
   roleOrTitle?: string | null;
   contactType: ApplicationContactType;
+  channel?: ApplicationContactChannel | null;
+  connectionStatus?: ApplicationContactConnectionStatus | null;
   notes?: string | null;
   primaryContact: boolean;
 }
@@ -477,6 +601,14 @@ export function getApplicationContactTypeLabel(contactType: ApplicationContactTy
   return (
     APPLICATION_CONTACT_TYPE_OPTIONS.find((option) => option.value === contactType)?.label ??
     contactType
+  );
+}
+
+export function getApplicationContactChannelLabel(channel?: ApplicationContactChannel | null): string {
+  const resolvedChannel = channel ?? 'UNKNOWN';
+  return (
+    APPLICATION_CONTACT_CHANNEL_OPTIONS.find((option) => option.value === resolvedChannel)?.label ??
+    resolvedChannel
   );
 }
 
@@ -503,6 +635,10 @@ export function getRecommendationKindTranslationKey(kind?: RecommendationKind | 
 
 export function getApplicationActionTypeLabel(actionType: ApplicationActionType): string {
   const labels: Record<ApplicationActionType, string> = {
+    FIND_CONTACT: 'Trouver un contact',
+    SEND_CONNECTION_REQUEST: 'Invitation LinkedIn',
+    SEND_NUDGE: 'Nudge à envoyer',
+    CHECK_PORTAL_STATUS: 'Vérifier le portail',
     NUDGE: 'Nudge léger',
     FOLLOW_UP_1: 'Relance 1',
     FOLLOW_UP_2: 'Relance 2',
@@ -521,6 +657,25 @@ export function getApplicationActionChannelLabel(channel: ApplicationActionChann
   };
 
   return labels[channel];
+}
+
+export function getApplicationProcessSpeedLabel(
+  processSpeed?: ApplicationProcessSpeed | null,
+): string {
+  const labels: Record<ApplicationProcessSpeed, string> = {
+    FAST: 'Rapide',
+    STANDARD: 'Standard',
+    SLOW: 'Lent',
+    UNKNOWN: 'Inconnu',
+  };
+
+  return processSpeed ? labels[processSpeed] : 'Non précisé';
+}
+
+export function getApplicationActionTimingStatusTranslationKey(
+  timingStatus?: ApplicationActionTimingStatus | null,
+): string {
+  return `actionTimingStatus.${timingStatus ?? 'UPCOMING'}`;
 }
 
 export function getApplicationActionStatusLabel(status: ApplicationActionStatus): string {

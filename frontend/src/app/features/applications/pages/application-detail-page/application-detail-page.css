@@ -184,6 +184,12 @@
   line-height: 1.5;
 }
 
+.next-action-aux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* ── Active actions card ─────────────────────────────────────────── */
 .active-actions-card {
   display: grid;
@@ -209,6 +215,29 @@
   color: var(--text-primary);
   font-size: 1.15rem;
   font-weight: 700;
+}
+
+.linked-action-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+}
+
+.linked-action-window strong {
+  color: var(--text-primary);
+}
+
+.linked-action-reschedule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.linked-action-reschedule .form-field {
+  min-width: min(15rem, 100%);
 }
 
 /* ── Detail body: info + contacts ────────────────────────────────── */

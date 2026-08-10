@@ -1,6 +1,8 @@
 package com.nextapply.applications.entity;
 
 import com.nextapply.applications.enums.ApplicationContactType;
+import com.nextapply.applications.enums.ApplicationContactChannel;
+import com.nextapply.applications.enums.ApplicationContactConnectionStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -51,9 +53,26 @@ public class ApplicationContact {
     @Column(name = "role_or_title", length = 150)
     private String roleOrTitle;
 
+    @Column(length = 50)
+    private String phone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "channel", nullable = false, length = 20)
+    private ApplicationContactChannel channel = ApplicationContactChannel.UNKNOWN;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "contact_type", nullable = false, length = 50)
     private ApplicationContactType contactType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "connection_status", nullable = false, length = 30)
+    private ApplicationContactConnectionStatus connectionStatus = ApplicationContactConnectionStatus.UNKNOWN;
+
+    @Column(name = "connection_requested_at")
+    private Instant connectionRequestedAt;
+
+    @Column(name = "connected_at")
+    private Instant connectedAt;
 
     @Column(columnDefinition = "TEXT")
     private String notes;

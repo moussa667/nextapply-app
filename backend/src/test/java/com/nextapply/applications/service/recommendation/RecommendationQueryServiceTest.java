@@ -16,6 +16,8 @@ import com.nextapply.applications.enums.RecommendationKind;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.service.action.ActionQueryService;
 import com.nextapply.applications.service.action.ActionSyncService;
+import com.nextapply.applications.service.action.ActionTimingStatusResolver;
+import com.nextapply.applications.service.action.ApplicationActionPlanningService;
 import com.nextapply.users.entity.User;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,9 +37,6 @@ class RecommendationQueryServiceTest {
     private ApplicationRepository applicationRepository;
 
     @Mock
-    private FollowUpPolicyService followUpPolicyService;
-
-    @Mock
     private ActionSyncService actionSyncService;
 
     @Mock
@@ -45,6 +44,12 @@ class RecommendationQueryServiceTest {
 
     @Mock
     private ActionQueryService actionQueryService;
+
+    @Mock
+    private ApplicationActionPlanningService planningService;
+
+    @Mock
+    private ActionTimingStatusResolver timingStatusResolver;
 
     @InjectMocks
     private RecommendationQueryService recommendationQueryService;
@@ -72,7 +77,7 @@ class RecommendationQueryServiceTest {
         );
 
         when(applicationRepository.findByIdAndUser(application.getId(), user)).thenReturn(Optional.of(application));
-        when(followUpPolicyService.findBlockingReason(application)).thenReturn(Optional.empty());
+        when(planningService.findBlockingReasonKey(application)).thenReturn(Optional.empty());
         when(followUpFeasibilityService.resolve(application)).thenReturn(new FollowUpFeasibilityContext(
                 ApplicationChannel.DIRECT_EMAIL,
                 FollowUpFeasibility.DIRECT_FOLLOW_UP_POSSIBLE,
@@ -82,11 +87,18 @@ class RecommendationQueryServiceTest {
                 false,
                 false,
                 false,
+                false,
+                false,
+                null,
                 null,
                 null,
                 List.of()
         ));
         when(actionQueryService.loadSortedActions(application)).thenReturn(List.of(followUp1, nudge));
+        when(timingStatusResolver.resolve(followUp1, LocalDate.now()))
+                .thenReturn(com.nextapply.applications.enums.ApplicationActionTimingStatus.DUE_TODAY);
+        when(timingStatusResolver.resolve(nudge, LocalDate.now()))
+                .thenReturn(com.nextapply.applications.enums.ApplicationActionTimingStatus.WITHIN_WINDOW);
 
         ApplicationRecommendationResponse recommendation =
                 recommendationQueryService.getCurrentRecommendation(user, application.getId());
@@ -123,7 +135,7 @@ class RecommendationQueryServiceTest {
         application.setUser(user);
 
         when(applicationRepository.findByIdAndUser(application.getId(), user)).thenReturn(Optional.of(application));
-        when(followUpPolicyService.findBlockingReason(application)).thenReturn(Optional.empty());
+        when(planningService.findBlockingReasonKey(application)).thenReturn(Optional.empty());
         when(followUpFeasibilityService.resolve(application)).thenReturn(new FollowUpFeasibilityContext(
                 ApplicationChannel.LINKEDIN_EASY_APPLY,
                 FollowUpFeasibility.NO_DIRECT_FOLLOW_UP_CHANNEL,
@@ -133,6 +145,9 @@ class RecommendationQueryServiceTest {
                 false,
                 false,
                 false,
+                false,
+                false,
+                null,
                 null,
                 null,
                 List.of()
@@ -142,7 +157,7 @@ class RecommendationQueryServiceTest {
         ApplicationRecommendationResponse recommendation =
                 recommendationQueryService.getCurrentRecommendation(user, application.getId());
 
-        assertEquals(RecommendationKind.FIND_CONTACT_FIRST, recommendation.recommendationKind());
+        assertEquals(RecommendationKind.CONTACT_PREP, recommendation.recommendationKind());
         assertEquals(FollowUpFeasibility.NO_DIRECT_FOLLOW_UP_CHANNEL, recommendation.followUpFeasibility());
     }
 }

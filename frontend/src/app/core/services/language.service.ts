@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 
-const STORAGE_KEY = 'nextapply_lang';
+export const LANG_STORAGE_KEY = 'nextapply_lang';
 const SUPPORTED_LANGS = ['fr', 'en'] as const;
 type SupportedLang = (typeof SUPPORTED_LANGS)[number];
 
@@ -12,7 +12,7 @@ export class LanguageService {
   readonly supportedLangs = SUPPORTED_LANGS;
 
   init(): void {
-    const saved = localStorage.getItem(STORAGE_KEY) as SupportedLang | null;
+    const saved = localStorage.getItem(LANG_STORAGE_KEY) as SupportedLang | null;
     const lang = saved && this.isSupported(saved) ? saved : 'fr';
     this.translate.setDefaultLang('fr');
     this.translate.use(lang);
@@ -24,7 +24,7 @@ export class LanguageService {
 
   setLang(lang: SupportedLang): void {
     this.translate.use(lang);
-    localStorage.setItem(STORAGE_KEY, lang);
+    localStorage.setItem(LANG_STORAGE_KEY, lang);
   }
 
   private isSupported(lang: string): lang is SupportedLang {

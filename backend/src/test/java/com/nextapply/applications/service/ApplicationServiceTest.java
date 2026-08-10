@@ -12,18 +12,20 @@ import com.nextapply.applications.dto.CreateApplicationRequest;
 import com.nextapply.applications.dto.ChangeApplicationStatusRequest;
 import com.nextapply.applications.dto.UpdateApplicationRequest;
 import com.nextapply.applications.dto.ApplicationSummaryResponse;
+import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ApplicationActionChannel;
+import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.enums.ApplicationChannel;
 import com.nextapply.applications.enums.ApplicationCompanyType;
 import com.nextapply.applications.enums.ApplicationStatus;
+import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.repository.ApplicationStatusHistoryRepository;
+import com.nextapply.applications.service.action.ApplicationActionPlanningService;
 import com.nextapply.applications.service.action.ActionSyncService;
-import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
 import com.nextapply.applications.service.recommendation.EffectiveApplicationDateService;
-import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import com.nextapply.profile.repository.CandidateCvRepository;
 import com.nextapply.users.entity.User;
 import java.time.Instant;
@@ -64,7 +66,10 @@ class ApplicationServiceTest {
     private EffectiveApplicationDateService effectiveApplicationDateService;
 
     @Mock
-    private FollowUpPolicyService followUpPolicyService;
+    private ApplicationActionPlanningService planningService;
+
+    @Mock
+    private ApplicationActionRepository applicationActionRepository;
 
     @Mock
     private CandidateCvRepository candidateCvRepository;
@@ -91,6 +96,18 @@ class ApplicationServiceTest {
                 ApplicationCompanyType.ESN,
                 "https://example.com/jobs/backend",
                 "Candidate created from MVP form.",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,
@@ -143,6 +160,18 @@ class ApplicationServiceTest {
                 null,
                 null,
                 null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 false,
                 false,
                 true,
@@ -186,8 +215,11 @@ class ApplicationServiceTest {
 
         when(applicationRepository.findAll(any(Specification.class), any(Sort.class)))
                 .thenReturn(List.of(application));
-        when(followUpPolicyService.findBlockingReason(application)).thenReturn(Optional.empty());
-        when(followUpPolicyService.findNextFormalFollowUp(application)).thenReturn(Optional.empty());
+        when(planningService.findBlockingReasonKey(application)).thenReturn(Optional.empty());
+        when(applicationActionRepository.findAllByApplicationAndStatusOrderByRecommendedForAscCreatedAtAsc(
+                application,
+                ApplicationActionStatus.PENDING
+        )).thenReturn(List.of());
 
         List<ApplicationSummaryResponse> responses = applicationService.list(
                 user,
@@ -224,18 +256,23 @@ class ApplicationServiceTest {
         application.setCreatedAt(Instant.now());
         application.setUpdatedAt(Instant.now());
 
-        ActionRecommendationCandidate candidate = new ActionRecommendationCandidate(
-                ApplicationActionType.FOLLOW_UP_1,
-                LocalDate.of(2026, 7, 28),
-                ApplicationActionChannel.EMAIL,
-                null,
-                "Formal follow-up scheduled."
-        );
+        ApplicationAction candidate = new ApplicationAction();
+        candidate.setId(UUID.randomUUID());
+        candidate.setApplication(application);
+        candidate.setActionType(ApplicationActionType.FOLLOW_UP_1);
+        candidate.setStatus(ApplicationActionStatus.PENDING);
+        candidate.setRecommendedFor(LocalDate.of(2026, 7, 28));
+        candidate.setTargetDate(LocalDate.of(2026, 7, 28));
+        candidate.setChannel(ApplicationActionChannel.EMAIL);
+        candidate.setReasoningSummary("Formal follow-up scheduled.");
 
         when(applicationRepository.findAll(any(Specification.class), any(Sort.class)))
                 .thenReturn(List.of(application));
-        when(followUpPolicyService.findBlockingReason(application)).thenReturn(Optional.empty());
-        when(followUpPolicyService.findNextFormalFollowUp(application)).thenReturn(Optional.of(candidate));
+        when(planningService.findBlockingReasonKey(application)).thenReturn(Optional.empty());
+        when(applicationActionRepository.findAllByApplicationAndStatusOrderByRecommendedForAscCreatedAtAsc(
+                application,
+                ApplicationActionStatus.PENDING
+        )).thenReturn(List.of(candidate));
 
         List<ApplicationSummaryResponse> responses = applicationService.list(
                 user,
@@ -266,6 +303,18 @@ class ApplicationServiceTest {
                 ApplicationChannel.LINKEDIN_EASY_APPLY,
                 "Casablanca",
                 ApplicationCompanyType.ESN,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,
@@ -350,6 +399,18 @@ class ApplicationServiceTest {
                 ApplicationChannel.LINKEDIN_EASY_APPLY,
                 "Casablanca",
                 ApplicationCompanyType.ESN,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,

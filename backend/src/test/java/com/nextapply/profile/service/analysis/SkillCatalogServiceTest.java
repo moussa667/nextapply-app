@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -96,6 +97,18 @@ class SkillCatalogServiceTest {
         assertContainsSkill(detectedSkills, "REST APIs");
         assertContainsSkill(detectedSkills, "Blazor");
         assertContainsSkill(detectedSkills, "TypeScript");
+    }
+
+    @Test
+    void resolveCatalogMatchDoesNotThrowWhenFragmentHasNoAlphanumericContent() {
+        Optional<SkillCatalogService.CatalogSkillMatch> match = skillCatalogService.resolveCatalogMatch("---");
+
+        assertTrue(match.isEmpty());
+    }
+
+    @Test
+    void normalizeSkillLabelDoesNotThrowWhenLabelHasNoAlphanumericContent() {
+        assertEquals("---", skillCatalogService.normalizeSkillLabel("---"));
     }
 
     private String evidenceFor(List<DetectedSkill> detectedSkills, String canonicalName) {

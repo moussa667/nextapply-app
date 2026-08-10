@@ -477,6 +477,10 @@
     "NO_RESPONSE": "Pas de retour"
   },
   "actionType": {
+    "FIND_CONTACT": "Trouver un contact",
+    "SEND_CONNECTION_REQUEST": "Invitation LinkedIn",
+    "SEND_NUDGE": "Nudge à envoyer",
+    "CHECK_PORTAL_STATUS": "Vérifier le portail",
     "NUDGE": "Nudge léger",
     "FOLLOW_UP_1": "Relance 1",
     "FOLLOW_UP_2": "Relance 2",
@@ -496,6 +500,22 @@
     "SKIPPED": "Ignorée",
     "CANCELED": "Annulée"
   },
+  "actionTimingStatus": {
+    "UPCOMING": "À venir",
+    "AVAILABLE": "Préparable",
+    "DUE_TODAY": "À faire aujourd'hui",
+    "WITHIN_WINDOW": "Fenêtre ouverte",
+    "OVERDUE": "En retard",
+    "BLOCKED": "Bloquée",
+    "DONE": "Faite",
+    "SKIPPED": "Ignorée",
+    "CANCELED": "Annulée"
+  },
+  "actionReminderMode": {
+    "NORMAL": "Rappel normal",
+    "REINFORCED": "Rappel renforcé",
+    "IN_APP_ONLY": "Rappels internes"
+  },
   "contactType": {
     "RECRUITER": "Recruteur",
     "HIRING_MANAGER": "Manager",
@@ -503,13 +523,26 @@
     "REFERRER": "Référent",
     "OTHER": "Autre"
   },
+  "contactChannel": {
+    "LINKEDIN": "LinkedIn",
+    "EMAIL": "Email",
+    "OTHER": "Autre",
+    "UNKNOWN": "Je ne sais pas encore"
+  },
   "companyType": {
     "STARTUP": "Startup",
     "PME": "PME",
-    "ESN": "ESN / cabinet",
-    "BANK": "Banque",
+    "ESN": "ESN",
+    "RECRUITMENT_AGENCY": "Cabinet de recrutement",
+    "BANK_INSURANCE": "Banque / Assurance",
     "LARGE_COMPANY": "Grand groupe",
     "OTHER": "Autre"
+  },
+  "processSpeed": {
+    "FAST": "Rapide",
+    "STANDARD": "Standard",
+    "SLOW": "Lent",
+    "UNKNOWN": "Inconnu"
   },
   "appDetail": {
     "breadcrumb": "Candidatures",
@@ -517,6 +550,12 @@
     "loading": "Chargement de la candidature...",
     "loadError": "Impossible de charger cette candidature.",
     "eyebrow": "Dossier candidature",
+    "personalization": {
+      "save": "Enregistrer la personnalisation",
+      "saving": "Enregistrement...",
+      "saved": "Personnalisation mise à jour.",
+      "saveError": "Impossible d'enregistrer cette personnalisation."
+    },
     "archived": "Archivée",
     "reactivate": "Réactiver",
     "archive": "Archiver",
@@ -536,9 +575,17 @@
       "blockedTitle": "Action bloquée",
       "blockedDefault": "Aucune action possible pour le moment.",
       "date": "Date",
+      "window": "Fenêtre",
+      "windowRange": "Du {{from}} au {{until}}",
       "channel": "Canal",
+      "targetContact": "Contact visé",
+      "timing": "Timing",
+      "availableNow": "Action faisable maintenant",
+      "canPrepareMessage": "Message préparable",
       "feasibilityLabel": "Faisabilité",
       "kind": {
+        "CONTACT_PREP": "Préparer le contact",
+        "PORTAL_CHECK": "Vérifier le portail",
         "FORMAL_FOLLOW_UP": "Relance formelle",
         "NUDGE": "Nudge",
         "FIND_CONTACT_FIRST": "Trouver un contact",
@@ -556,20 +603,27 @@
         "blocked": "Action bloquée",
         "formalFollowUp": "Relance formelle recommandée",
         "nudge": "Nudge recommandé",
+        "connectionRequest": "Invitation LinkedIn recommandée",
+        "portalCheck": "Vérification portail recommandée",
         "wait": "Attendre avant la prochaine action",
         "findContactFirst": "Trouver un contact avant de relancer",
+        "contactChannelUnknown": "Contact identifié — renseigne comment tu peux le joindre",
         "none": "Rien d'urgent pour l'instant"
       },
       "reason": {
         "formalFollowUp": "Une relance formelle est réaliste pour cette candidature.",
         "nudge": "Un contact manuel permet un nudge léger et professionnel.",
+        "connectionRequest": "Le meilleur prochain geste est d'ouvrir proprement le canal LinkedIn avant un message plus direct.",
+        "portalCheck": "Aucun canal humain crédible n'est disponible. Le meilleur prochain geste est de vérifier le statut sur le portail.",
         "wait": "La prochaine action utile est déjà planifiée.",
         "findContactFirst": "Aucun canal réaliste de relance directe n'est disponible pour l'instant.",
+        "contactChannelUnknown": "Un contact est déjà enregistré, mais son canal de contact (LinkedIn ou email) n'est pas encore précisé.",
         "none": "Aucune action prioritaire n'est recommandée pour le moment."
       },
       "blocking": {
         "archived": "La candidature est archivée.",
         "doNotFollowUp": "Le suivi est désactivé pour cette candidature.",
+        "employerNoFollowUp": "L'employeur a explicitement demandé de ne pas relancer.",
         "statusRejected": "La candidature est déjà refusée.",
         "statusHired": "La candidature est déjà clôturée comme gagnée.",
         "statusInterview": "Le dossier est déjà en phase d'entretien.",
@@ -594,6 +648,14 @@
           "linkedin": "Envoie un message LinkedIn court, professionnel et sans pression.",
           "email": "Envoie un email court, professionnel et centré sur l'intérêt pour le poste."
         },
+        "connection": {
+          "personalizeInvite": "Personnalise l'invitation avec le rôle ciblé et le contexte de la candidature.",
+          "keepShort": "Reste très court: l'objectif est d'ouvrir un canal, pas d'envoyer déjà la relance complète."
+        },
+        "portal": {
+          "reviewStatus": "Vérifie l'espace candidat, l'ATS ou le mail de confirmation avant toute autre action.",
+          "captureSignal": "Si un statut ou une instruction apparaît, mets à jour la candidature pour recalculer le planning."
+        },
         "wait": {
           "actionAlreadyPlanned": "La prochaine action utile est déjà planifiée.",
           "keepRhythm": "Évite de relancer trop tôt pour garder un rythme crédible.",
@@ -610,6 +672,10 @@
           "searchManually": "Cherche manuellement un recruteur, RH ou hiring manager sur LinkedIn ou la page équipe de l'entreprise.",
           "addThenNudge": "Ajoute ensuite ce contact dans NextApply puis prépare un nudge léger et professionnel."
         },
+        "contactChannelUnknown": {
+          "completeChannel": "Modifie ce contact et indique comment tu peux le joindre (LinkedIn, email ou autre).",
+          "thenNudge": "Une fois le canal renseigné, NextApply pourra proposer la relance adaptée."
+        },
         "none": {
           "noUrgency": "Les relances utiles ont déjà été planifiées, utilisées ou ne sont pas adaptées à ce dossier.",
           "returnIfContextChanges": "Reviens si le statut change ou si tu ajoutes un contact pertinent."
@@ -623,7 +689,10 @@
       "emptyTitle": "Aucune action ouverte.",
       "emptyDesc": "Les prochaines relances utiles apparaîtront ici quand le dossier en aura besoin.",
       "notPlanned": "Planification à venir",
+      "window": "Prévu",
+      "windowRange": "Du {{from}} au {{until}}",
       "overdue": "En retard",
+      "manuallyRescheduled": "Report manuel",
       "defaultReasoning": "Action pilotée par le moteur de suivi.",
       "historyReasoning": "Historique conservé par le moteur métier.",
       "prepare": "Préparer",
@@ -631,12 +700,16 @@
       "updating": "Mise à jour...",
       "skip": "Ignorer",
       "cancel": "Annuler",
+      "rescheduleLabel": "Reporter au",
+      "reschedule": "Reporter",
       "markedDone": "Action marquée comme faite.",
       "markedDoneWithSnapshot": "Action marquée comme faite avec snapshot du message.",
       "markedSkipped": "Action ignorée.",
       "markedCanceled": "Action annulée.",
+      "rescheduled": "Action reportée.",
       "actionError": "Impossible de mettre à jour cette action.",
       "actionWithSnapshotError": "Impossible d'enregistrer cette action avec le message utilisé.",
+      "rescheduleError": "Impossible de reporter cette action.",
       "loadError": "Impossible de charger les actions liées."
     },
     "snapshot": {
@@ -688,13 +761,27 @@
       "location": "Localisation",
       "locationEmpty": "Non renseignée",
       "companyType": "Type d'entreprise",
+      "processSpeed": "Vitesse du process",
       "followUpPolicy": "Politique de relance",
       "followUpBlocked": "Ne pas relancer",
       "followUpAllowed": "Relance autorisée",
+      "applicationClosingDate": "Clôture candidature",
+      "expectedResponseDate": "Réponse attendue",
+      "responseDelayDays": "Délai annoncé (jours ouvrés)",
+      "doNotContactBefore": "Ne pas contacter avant",
+      "employerInstruction": "Instruction employeur",
+      "employerNoFollowUp": "Ne pas relancer",
+      "employerCanFollowUp": "Aucune interdiction explicite",
+      "rollingRecruitment": "Recrutement continu",
+      "urgentRecruitment": "Recrutement urgent",
+      "explicitContactInvitation": "Invitation explicite à contacter",
+      "explicitInstructionNotes": "Consignes explicites",
       "jobUrl": "Lien de l'offre",
       "jobUrlOpen": "Ouvrir l'offre",
       "jobUrlEmpty": "Aucun lien renseigné",
       "notes": "Notes",
+      "yes": "Oui",
+      "no": "Non",
       "notFilled": "Non renseigné"
     },
     "contacts": {
@@ -711,6 +798,7 @@
       "city": "Ville",
       "email": "Email",
       "linkedin": "LinkedIn",
+      "phone": "Téléphone",
       "openProfile": "Ouvrir le profil",
       "notFilled": "Non renseigné",
       "editBtn": "Modifier",
@@ -744,7 +832,11 @@
         "city": "Ville",
         "cityPlaceholder": "Ex. Casablanca",
         "contactType": "Type de contact",
+        "channel": "Canal",
         "linkedin": "LinkedIn",
+        "phone": "Téléphone",
+        "phonePlaceholder": "Ex. +212 6 00 00 00 00",
+        "moreDetails": "Ajouter plus de détails",
         "note": "Note",
         "notePlaceholder": "Contexte, dernier échange, angle de nudge...",
         "primaryContact": "Marquer comme contact principal pour les recommandations",
@@ -825,28 +917,45 @@
     "applicationTimeHint": "NextApply calcule la date effective à partir de l'heure d'envoi: avant 16h30 le jour compte, à partir de 16h30 la candidature bascule au prochain jour ouvré.",
     "location": "Localisation",
     "locationPlaceholder": "Paris, Remote, Casablanca...",
-    "companyType": "Type entreprise",
+    "companyType": "Type d'organisation",
     "companyTypeNone": "Non renseigné",
-    "followUpSignals": {
-      "title": "Moyens réels de relance",
-      "channelHintDefault": "Coche uniquement ce que tu peux réellement utiliser après l'envoi. NextApply s'en sert pour éviter les relances irréalistes.",
-      "channelHintDirectEmail": "Canal email direct: la relance email est déjà considérée comme possible, donc on ne te redemande pas les cases redondantes.",
-      "recruiterEmail": {
-        "label": "Je peux relancer par email",
-        "description": "Tu as déjà l'email d'un recruteur, RH ou une vraie adresse exploitable."
-      },
-      "linkedinProfile": {
-        "label": "Je peux relancer quelqu'un sur LinkedIn",
-        "description": "Tu as un profil précis à contacter pour un nudge léger."
-      },
-      "manualContact": {
-        "label": "J'ai un autre contact exploitable",
-        "description": "Téléphone, contact interne, recommandation ou autre point d'entrée déjà utilisable."
-      }
+    "dateTimeLabel": "Date et heure d'envoi",
+    "dateTimeEdit": "Modifier",
+    "advancedOptions": {
+      "title": "Options de suivi avancées",
+      "description": "Rarement nécessaire : ajoute uniquement ce qui s'applique vraiment à cette candidature.",
+      "addInstruction": "Ajouter une consigne",
+      "addInstructionPlaceholder": "Choisir une consigne...",
+      "expectedResponseOption": "Réponse prévue",
+      "otherOption": "Autre consigne",
+      "remove": "Retirer",
+      "otherFieldsTitle": "Autres réglages"
     },
-    "tracking": {
-      "eyebrow": "Suivi",
-      "title": "Statut et notes"
+    "planning": {
+      "processSpeed": "Vitesse probable du process",
+      "processSpeedNone": "Non précisée",
+      "responseDelayDays": "Délai annoncé en jours ouvrés",
+      "applicationClosingDate": "Date de clôture",
+      "expectedResponseDate": "Date de réponse annoncée",
+      "doNotContactBefore": "Ne pas contacter avant",
+      "explicitInstructionNotes": "Consignes explicites",
+      "explicitInstructionNotesPlaceholder": "Ex. revue des candidatures après clôture, pas de relance avant le 18 août 2026, contactez-moi sur LinkedIn...",
+      "employerSaysNoFollowUp": {
+        "label": "L'employeur demande de ne pas relancer",
+        "description": "Bloque les relances directes et laisse seulement les actions compatibles."
+      },
+      "rollingRecruitment": {
+        "label": "Recrutement continu",
+        "description": "Le poste reste ouvert au fil de l'eau sans vraie date de clôture forte."
+      },
+      "urgentRecruitment": {
+        "label": "Recrutement urgent",
+        "description": "Le process semble accéléré et doit raccourcir les délais recommandés."
+      },
+      "explicitContactInvitation": {
+        "label": "Invitation explicite à contacter",
+        "description": "Ex. l'auteur de l'offre demande un message privé, un email direct ou un contact LinkedIn."
+      }
     },
     "personalization": {
       "eyebrow": "Personnalisation",
@@ -864,7 +973,11 @@
       "analysisReadyDescription": "Le parcours principal passe par l'analyse de l'offre. Le mode manuel reste disponible plus bas en fallback.",
       "noCvTitle": "Aucun CV importé",
       "noCvDescription": "Ajoute au moins un CV dans ton profil professionnel pour activer le matching automatique.",
-      "analyze": "Analyser l'offre",
+      "compactTitle": "Personnaliser avec mon CV",
+      "collapse": "Réduire",
+      "defaultCvFound": "CV par défaut : {{name}}",
+      "noDefaultCv": "Aucun CV disponible. Importe-en un pour activer l'analyse.",
+      "analyze": "Analyser l'offre maintenant",
       "analyzing": "Analyse en cours...",
       "analysisMissingInput": "Choisis un CV et colle une description d'offre avant de lancer l'analyse.",
       "analysisError": "Impossible d'analyser cette offre pour le moment.",
@@ -896,20 +1009,27 @@
       "fitStatementPlaceholder": "Ex. Mon expérience sur des APIs .NET en production pourrait être utile sur ce poste.",
       "jobDescription": "Description de l'offre",
       "jobDescriptionPlaceholder": "Colle ici les points clés de l'offre si tu veux garder le contexte.",
+      "jobDescriptionTooLong": "La description de l'offre est trop longue (20 000 caractères maximum). Raccourcis-la pour lancer l'analyse.",
       "reviewEyebrow": "Nouveau CV",
       "reviewTitle": "Vérifie les compétences détectées",
-      "reviewDescription": "Le CV importé est déjà sélectionné pour cette candidature. Valide rapidement les compétences utiles puis continue ton dossier sans quitter la page.",
+      "reviewDescription": "Le CV importé est déjà sélectionné pour cette candidature. Sélectionne les compétences utiles puis continue ton dossier sans quitter la page.",
       "reviewClose": "Fermer",
-      "reviewContinue": "Continuer la candidature",
+      "reviewCancel": "Annuler",
       "reviewSelectedCv": "CV sélectionné automatiquement",
+      "reviewAlreadyValidated": "déjà validées",
       "reviewPendingTitle": "Détections à confirmer",
-      "reviewPendingHelp": "Garde les signaux utiles et supprime le bruit avant de reprendre le formulaire.",
       "reviewPendingEmpty": "Aucune détection en attente. Tu peux continuer la candidature directement.",
-      "reviewVerifiedTitle": "Compétences déjà retenues",
-      "reviewVerifiedHelp": "Ces compétences sont déjà prêtes à être réutilisées dans les prochains messages.",
-      "reviewConfirmAll": "Valider toutes",
-      "reviewConfirm": "Confirmer",
-      "reviewRemove": "Supprimer",
+      "reviewSelectAll": "Tout sélectionner",
+      "reviewDeselectAll": "Tout désélectionner",
+      "reviewSelectionCounter": "{{selected}} compétences sélectionnées sur {{total}}",
+      "reviewSearchPlaceholder": "Rechercher une compétence",
+      "reviewFilterAll": "Toutes",
+      "reviewFilterSelected": "Sélectionnées",
+      "reviewFilterToReview": "À vérifier",
+      "reviewEmptyResults": "Aucune compétence ne correspond à ta recherche.",
+      "reviewSelectSkillAria": "Sélectionner {{name}}",
+      "reviewValidateAction": "Valider {{count}} compétences",
+      "reviewCloseConfirm": "Tu as des sélections non validées. Fermer quand même ?",
       "reviewActionError": "Impossible de mettre à jour cette compétence pour le moment."
     },
     "initialStatus": "Statut initial",

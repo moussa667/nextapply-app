@@ -5,14 +5,17 @@ import com.nextapply.applications.dto.ApplicationSummaryResponse;
 import com.nextapply.applications.dto.DashboardStatusCountResponse;
 import com.nextapply.applications.dto.DashboardSummaryResponse;
 import com.nextapply.applications.entity.Application;
+import com.nextapply.applications.enums.ApplicationActionTimingStatus;
 import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.enums.ApplicationListFollowUpState;
 import com.nextapply.applications.enums.ApplicationStatus;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
+import com.nextapply.applications.service.action.ActionTimingStatusResolver;
+import com.nextapply.applications.service.action.ApplicationActionPlanningService;
 import com.nextapply.applications.service.action.ActionSyncService;
 import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
-import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import com.nextapply.users.entity.User;
 import java.time.LocalDate;
 import java.util.Comparator;
@@ -32,7 +35,8 @@ public class DashboardService {
     private final ApplicationActionRepository actionRepository;
     private final ActionSyncService actionSyncService;
     private final ApplicationArchiveStateService applicationArchiveStateService;
-    private final FollowUpPolicyService followUpPolicyService;
+    private final ApplicationActionPlanningService planningService;
+    private final ActionTimingStatusResolver timingStatusResolver;
 
     @Transactional
     public DashboardSummaryResponse getSummary(User currentUser) {
@@ -46,21 +50,21 @@ public class DashboardService {
 
         LocalDate today = LocalDate.now();
         List<ActionSummaryResponse> todayActions = actionRepository
-                .findAllByApplication_UserAndApplication_ArchivedFalseAndStatusAndRecommendedForOrderByCreatedAtAsc(
+                .findAllByApplication_UserAndApplication_ArchivedFalseAndStatusOrderByRecommendedForAscCreatedAtAsc(
                         currentUser,
-                        ApplicationActionStatus.PENDING,
-                        today
+                        ApplicationActionStatus.PENDING
                 )
                 .stream()
+                .filter(action -> timingStatusResolver.resolve(action, today) == ApplicationActionTimingStatus.DUE_TODAY)
                 .map(action -> ActionSummaryResponse.from(action, today))
                 .toList();
         List<ActionSummaryResponse> overdueActions = actionRepository
-                .findAllByApplication_UserAndApplication_ArchivedFalseAndStatusAndRecommendedForBeforeOrderByRecommendedForAscCreatedAtAsc(
+                .findAllByApplication_UserAndApplication_ArchivedFalseAndStatusOrderByRecommendedForAscCreatedAtAsc(
                         currentUser,
-                        ApplicationActionStatus.PENDING,
-                        today
+                        ApplicationActionStatus.PENDING
                 )
                 .stream()
+                .filter(action -> timingStatusResolver.resolve(action, today) == ApplicationActionTimingStatus.OVERDUE)
                 .map(action -> ActionSummaryResponse.from(action, today))
                 .toList();
 
@@ -86,7 +90,7 @@ public class DashboardService {
 
     private int countFollowUpBlocked(List<Application> applications) {
         return Math.toIntExact(applications.stream()
-                .filter(Application::isDoNotFollowUp)
+                .filter(application -> application.isDoNotFollowUp() || application.isEmployerSaysNoFollowUp())
                 .count());
     }
 
@@ -126,11 +130,25 @@ public class DashboardService {
     }
 
     private ApplicationSummaryResponse toSummaryResponse(Application application) {
-        if (followUpPolicyService.findBlockingReason(application).isPresent()) {
+        if (planningService.findBlockingReasonKey(application).isPresent()) {
             return ApplicationSummaryResponse.from(application, ApplicationListFollowUpState.BLOCKED, null);
         }
 
-        ActionRecommendationCandidate nextFollowUp = followUpPolicyService.findNextFormalFollowUp(application)
+        ActionRecommendationCandidate nextFollowUp = actionRepository
+                .findAllByApplicationAndStatusOrderByRecommendedForAscCreatedAtAsc(
+                        application,
+                        ApplicationActionStatus.PENDING
+                )
+                .stream()
+                .filter(action -> action.getActionType() != ApplicationActionType.NOTE)
+                .findFirst()
+                .map(action -> new ActionRecommendationCandidate(
+                        action.getActionType(),
+                        action.getTargetDate() == null ? action.getRecommendedFor() : action.getTargetDate(),
+                        action.getChannel(),
+                        action.getTargetContact(),
+                        action.getReasoningSummary()
+                ))
                 .orElse(null);
 
         return ApplicationSummaryResponse.from(

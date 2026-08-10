@@ -14,8 +14,11 @@ public record FollowUpFeasibilityContext(
         boolean hasKnownRecruiterLinkedin,
         boolean hasEmailContact,
         boolean hasLinkedinContact,
+        boolean hasReachableLinkedinContact,
+        boolean hasPendingLinkedinConnection,
         ApplicationContact formalFollowUpContact,
         ApplicationContact nudgeContact,
+        ApplicationContact connectionRequestContact,
         List<ApplicationContact> contacts
 ) {
 
@@ -24,6 +27,9 @@ public record FollowUpFeasibilityContext(
     }
 
     public boolean shouldFindContactFirst() {
-        return !directFormalFollowUpPossible() && nudgeContact == null;
+        return !directFormalFollowUpPossible()
+                && nudgeContact == null
+                && connectionRequestContact == null
+                && !hasPendingLinkedinConnection;
     }
 }

@@ -9,18 +9,21 @@ import com.nextapply.applications.dto.UpdateApplicationRequest;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationStatusHistory;
 import com.nextapply.applications.enums.ApplicationChannel;
+import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.enums.ApplicationListFollowUpState;
 import com.nextapply.applications.enums.ApplicationCompanyType;
 import com.nextapply.applications.enums.ApplicationListSort;
 import com.nextapply.applications.enums.ApplicationStatus;
 import com.nextapply.profile.entity.CandidateCv;
 import com.nextapply.profile.repository.CandidateCvRepository;
+import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.repository.ApplicationStatusHistoryRepository;
+import com.nextapply.applications.service.action.ApplicationActionPlanningService;
 import com.nextapply.applications.service.action.ActionSyncService;
 import com.nextapply.applications.service.recommendation.EffectiveApplicationDateService;
 import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
-import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import com.nextapply.shared.text.SkillTextSupport;
 import com.nextapply.users.entity.User;
 import java.time.Instant;
@@ -49,7 +52,8 @@ public class ApplicationService {
     private final ActionSyncService actionSyncService;
     private final ApplicationArchiveStateService applicationArchiveStateService;
     private final EffectiveApplicationDateService effectiveApplicationDateService;
-    private final FollowUpPolicyService followUpPolicyService;
+    private final ApplicationActionPlanningService planningService;
+    private final ApplicationActionRepository applicationActionRepository;
     private final CandidateCvRepository candidateCvRepository;
     private final ApplicationSkillAnalysisService applicationSkillAnalysisService;
 
@@ -209,6 +213,18 @@ public class ApplicationService {
         application.setJobUrl(trimToNull(request.jobUrl()));
         application.setNotes(normalizePlainText(request.notes()));
         application.setJobDescription(normalizePlainText(request.jobDescription()));
+        application.setProcessSpeed(request.processSpeed());
+        application.setApplicationClosingDate(request.applicationClosingDate());
+        application.setEmployerExpectedResponseDate(request.employerExpectedResponseDate());
+        application.setResponseReceivedAt(request.responseReceivedAt());
+        application.setNextExpectedContactDate(request.nextExpectedContactDate());
+        application.setEmployerResponseDelayDays(request.employerResponseDelayDays());
+        application.setDoNotContactBefore(request.doNotContactBefore());
+        application.setEmployerSaysNoFollowUp(Boolean.TRUE.equals(request.employerSaysNoFollowUp()));
+        application.setRollingRecruitment(Boolean.TRUE.equals(request.rollingRecruitment()));
+        application.setUrgentRecruitment(Boolean.TRUE.equals(request.urgentRecruitment()));
+        application.setExplicitContactInvitation(Boolean.TRUE.equals(request.explicitContactInvitation()));
+        application.setExplicitInstructionNotes(normalizePlainText(request.explicitInstructionNotes()));
         application.setSelectedCv(resolveSelectedCv(currentUser, request.selectedCvId()));
         application.setRequiredSkills(normalizeSkillList(request.requiredSkills(), 20, "Too many required skills provided"));
         application.setRelevantSkills(normalizeSkillList(request.relevantSkills(), 4, "Select up to 4 relevant skills"));
@@ -243,6 +259,18 @@ public class ApplicationService {
         application.setJobUrl(trimToNull(request.jobUrl()));
         application.setNotes(normalizePlainText(request.notes()));
         application.setJobDescription(normalizePlainText(request.jobDescription()));
+        application.setProcessSpeed(request.processSpeed());
+        application.setApplicationClosingDate(request.applicationClosingDate());
+        application.setEmployerExpectedResponseDate(request.employerExpectedResponseDate());
+        application.setResponseReceivedAt(request.responseReceivedAt());
+        application.setNextExpectedContactDate(request.nextExpectedContactDate());
+        application.setEmployerResponseDelayDays(request.employerResponseDelayDays());
+        application.setDoNotContactBefore(request.doNotContactBefore());
+        application.setEmployerSaysNoFollowUp(Boolean.TRUE.equals(request.employerSaysNoFollowUp()));
+        application.setRollingRecruitment(Boolean.TRUE.equals(request.rollingRecruitment()));
+        application.setUrgentRecruitment(Boolean.TRUE.equals(request.urgentRecruitment()));
+        application.setExplicitContactInvitation(Boolean.TRUE.equals(request.explicitContactInvitation()));
+        application.setExplicitInstructionNotes(normalizePlainText(request.explicitInstructionNotes()));
         application.setSelectedCv(resolveSelectedCv(currentUser, request.selectedCvId()));
         application.setRequiredSkills(normalizeSkillList(request.requiredSkills(), 20, "Too many required skills provided"));
         application.setRelevantSkills(normalizeSkillList(request.relevantSkills(), 4, "Select up to 4 relevant skills"));
@@ -344,11 +372,25 @@ public class ApplicationService {
     }
 
     private ApplicationSummaryResponse toSummaryResponse(Application application) {
-        if (followUpPolicyService.findBlockingReason(application).isPresent()) {
+        if (planningService.findBlockingReasonKey(application).isPresent()) {
             return ApplicationSummaryResponse.from(application, ApplicationListFollowUpState.BLOCKED, null);
         }
 
-        ActionRecommendationCandidate nextFollowUp = followUpPolicyService.findNextFormalFollowUp(application)
+        ActionRecommendationCandidate nextFollowUp = applicationActionRepository
+                .findAllByApplicationAndStatusOrderByRecommendedForAscCreatedAtAsc(
+                        application,
+                        ApplicationActionStatus.PENDING
+                )
+                .stream()
+                .filter(action -> action.getActionType() != ApplicationActionType.NOTE)
+                .findFirst()
+                .map(action -> new ActionRecommendationCandidate(
+                        action.getActionType(),
+                        action.getTargetDate() == null ? action.getRecommendedFor() : action.getTargetDate(),
+                        action.getChannel(),
+                        action.getTargetContact(),
+                        action.getReasoningSummary()
+                ))
                 .orElse(null);
 
         return ApplicationSummaryResponse.from(

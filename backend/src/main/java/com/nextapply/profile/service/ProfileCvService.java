@@ -159,9 +159,11 @@ public class ProfileCvService {
     @Transactional
     public ProfileCvDetailResponse makeDefault(User currentUser, UUID cvId) {
         CandidateCv cv = findOwnedCv(currentUser, cvId);
+        // Clear every other CV's default flag first so at most one row has is_default = true
+        // at any point, satisfying the uq_candidate_cvs_default_per_user partial unique index.
+        candidateCvRepository.clearDefaultFlagForUserExcept(currentUser, cv.getId());
         cv.setDefaultCv(true);
         candidateCvRepository.saveAndFlush(cv);
-        candidateCvRepository.clearDefaultFlagForUserExcept(currentUser, cv.getId());
         refreshSkills(cv);
         return ProfileCvDetailResponse.from(cv);
     }

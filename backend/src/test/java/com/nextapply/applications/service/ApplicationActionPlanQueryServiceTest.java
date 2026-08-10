@@ -10,8 +10,11 @@ import com.nextapply.applications.dto.ApplicationRecommendationResponse;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ApplicationActionStatus;
+import com.nextapply.applications.enums.ApplicationActionTimingStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
+import com.nextapply.applications.enums.FollowUpFeasibility;
 import com.nextapply.applications.enums.RecommendationKind;
+import com.nextapply.applications.enums.SuggestedMessageApproach;
 import com.nextapply.applications.repository.ApplicationRepository;
 import com.nextapply.applications.service.action.ActionQueryService;
 import com.nextapply.applications.service.action.ActionSyncService;
@@ -70,13 +73,23 @@ class ApplicationActionPlanQueryServiceTest {
                 LocalDate.of(2026, 7, 21),
                 null,
                 null,
+                null,
+                null,
+                FollowUpFeasibility.DIRECT_FOLLOW_UP_POSSIBLE,
                 "appDetail.recommendation.reason.formalFollowUp",
+                "Formal follow-up scheduled.",
                 false,
                 null,
                 "appDetail.recommendation.title.formalFollowUp",
                 List.of("appDetail.recommendation.steps.formal.channelCredible"),
                 null,
-                null
+                SuggestedMessageApproach.FOLLOW_UP_EMAIL,
+                ApplicationActionTimingStatus.DUE_TODAY,
+                true,
+                true,
+                null,
+                null,
+                "adaptive-follow-up-v1"
         );
 
         when(applicationRepository.findByIdAndUser(application.getId(), user)).thenReturn(Optional.of(application));

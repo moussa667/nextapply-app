@@ -4,6 +4,7 @@ import java.util.Locale;
 
 public enum ApplicationChannel {
     DIRECT_EMAIL("Email direct"),
+    LINKEDIN_DIRECT_MESSAGE("Message prive LinkedIn"),
     COMPANY_WEBSITE("Site entreprise"),
     LINKEDIN_EASY_APPLY("LinkedIn Easy Apply"),
     WELCOME_TO_THE_JUNGLE("Welcome to the Jungle"),
@@ -41,6 +42,8 @@ public enum ApplicationChannel {
 
         return switch (normalized) {
             case "EMAIL_DIRECT", "DIRECT_EMAIL" -> DIRECT_EMAIL;
+            case "LINKEDIN_DIRECT_MESSAGE", "LINKEDIN_DM", "LINKEDIN_MESSAGE", "MESSAGE_LINKEDIN" ->
+                    LINKEDIN_DIRECT_MESSAGE;
             case "SITE_ENTREPRISE", "COMPANY_WEBSITE", "SITE_CARRIERE", "COMPANY_SITE" -> COMPANY_WEBSITE;
             case "LINKEDIN", "LINKEDIN_EASY_APPLY", "EASY_APPLY" -> LINKEDIN_EASY_APPLY;
             case "WELCOME_TO_THE_JUNGLE", "WTTJ" -> WELCOME_TO_THE_JUNGLE;

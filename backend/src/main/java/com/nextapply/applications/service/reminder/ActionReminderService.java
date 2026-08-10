@@ -198,6 +198,7 @@ public class ActionReminderService {
             reminder.setStatus(ActionReminderStatus.SENT);
             reminder.setSentAt(Instant.now());
             reminder.setFailureReason(null);
+            stampReminderDelivery(reminder);
         } catch (RuntimeException exception) {
             markReminderAsFailed(reminder, exception.getMessage());
         }
@@ -227,6 +228,7 @@ public class ActionReminderService {
                 reminder.setStatus(ActionReminderStatus.SENT);
                 reminder.setSentAt(sentAt);
                 reminder.setFailureReason(null);
+                stampReminderDelivery(reminder);
             });
         } catch (RuntimeException exception) {
             uniqueReminders.forEach(reminder -> markReminderAsFailed(reminder, exception.getMessage()));
@@ -270,36 +272,52 @@ public class ActionReminderService {
     }
 
     private List<ReminderSchedule> buildDesiredSchedules(ApplicationAction action) {
-        LocalDate recommendedFor = action.getRecommendedFor();
+        LocalDate targetDate = action.getTargetDate() == null ? action.getRecommendedFor() : action.getTargetDate();
+        LocalDate finalReminderDate = action.getRecommendedUntil() == null
+                ? targetDate
+                : action.getRecommendedUntil();
         LocalDate today = LocalDate.now(resolveZoneId());
         List<ReminderSchedule> schedules = new ArrayList<>();
 
-        if (recommendedFor.isAfter(today)) {
-            schedules.add(new ReminderSchedule(
-                    ActionReminderType.DAY_BEFORE,
-                    ActionReminderChannel.EMAIL,
-                    toInstant(recommendedFor.minusDays(1), dayBeforeHour)
-            ));
-        } else {
+        if (targetDate == null) {
+            return schedules;
+        }
+
+        switch (action.getReminderMode()) {
+            case NORMAL -> addNormalSchedules(schedules, targetDate, today, true);
+            case REINFORCED -> {
+                addNormalSchedules(schedules, targetDate, today, true);
+                schedules.add(new ReminderSchedule(
+                        ActionReminderType.OVERDUE_NUDGE,
+                        ActionReminderChannel.IN_APP,
+                        toInstant(finalReminderDate, overdueHour)
+                ));
+            }
+            case IN_APP_ONLY -> addNormalSchedules(schedules, targetDate, today, false);
+        }
+
+        return schedules;
+    }
+
+    private void addNormalSchedules(
+            List<ReminderSchedule> schedules,
+            LocalDate targetDate,
+            LocalDate today,
+            boolean includeEmail
+    ) {
+        if (includeEmail) {
             schedules.add(new ReminderSchedule(
                     ActionReminderType.SAME_DAY,
                     ActionReminderChannel.EMAIL,
-                    toInstant(recommendedFor, sameDayHour)
+                    toInstant(targetDate, sameDayHour)
             ));
         }
 
         schedules.add(new ReminderSchedule(
                 ActionReminderType.SAME_DAY,
                 ActionReminderChannel.IN_APP,
-                toInstant(recommendedFor, sameDayHour)
+                toInstant(targetDate, sameDayHour)
         ));
-        schedules.add(new ReminderSchedule(
-                ActionReminderType.OVERDUE_NUDGE,
-                ActionReminderChannel.IN_APP,
-                toInstant(recommendedFor.plusDays(1), overdueHour)
-        ));
-
-        return schedules;
     }
 
     private ActionReminder findReusableReminder(List<ActionReminder> existingReminders, ReminderSchedule schedule) {
@@ -335,19 +353,28 @@ public class ActionReminderService {
         }
 
         return action.getStatus() == ApplicationActionStatus.PENDING
-                && action.getRecommendedFor() != null
+                && (action.getTargetDate() != null || action.getRecommendedFor() != null)
                 && !application.isArchived()
                 && !application.isDoNotFollowUp();
     }
 
     private boolean isReminderStillRelevant(ActionReminder reminder) {
         LocalDate today = LocalDate.now(resolveZoneId());
-        LocalDate recommendedFor = reminder.getAction().getRecommendedFor();
+        LocalDate targetDate = reminder.getAction().getTargetDate() == null
+                ? reminder.getAction().getRecommendedFor()
+                : reminder.getAction().getTargetDate();
+        LocalDate finalReminderDate = reminder.getAction().getRecommendedUntil() == null
+                ? targetDate
+                : reminder.getAction().getRecommendedUntil();
+
+        if (targetDate == null) {
+            return false;
+        }
 
         return switch (reminder.getReminderType()) {
-            case DAY_BEFORE -> today.isEqual(recommendedFor.minusDays(1));
-            case SAME_DAY -> today.isEqual(recommendedFor);
-            case OVERDUE_NUDGE -> !today.isBefore(recommendedFor.plusDays(1));
+            case DAY_BEFORE -> today.isEqual(targetDate.minusDays(1));
+            case SAME_DAY -> today.isEqual(targetDate);
+            case OVERDUE_NUDGE -> finalReminderDate != null && !today.isBefore(finalReminderDate);
         };
     }
 
@@ -432,6 +459,21 @@ public class ActionReminderService {
 
         String trimmed = value.trim();
         return trimmed.isBlank() ? null : trimmed;
+    }
+
+    private void stampReminderDelivery(ActionReminder reminder) {
+        ApplicationAction action = reminder.getAction();
+        if (action == null) {
+            return;
+        }
+
+        if (reminder.getReminderType() == ActionReminderType.DAY_BEFORE
+                || reminder.getReminderType() == ActionReminderType.SAME_DAY) {
+            action.setPrimaryReminderSentAt(reminder.getSentAt());
+            return;
+        }
+
+        action.setFinalReminderSentAt(reminder.getSentAt());
     }
 
     private record ReminderSchedule(

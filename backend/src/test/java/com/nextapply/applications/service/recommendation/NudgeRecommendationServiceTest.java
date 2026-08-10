@@ -2,16 +2,15 @@ package com.nextapply.applications.service.recommendation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.entity.ApplicationContact;
-import com.nextapply.applications.enums.ApplicationChannel;
 import com.nextapply.applications.enums.ApplicationActionChannel;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
-import com.nextapply.applications.enums.FollowUpFeasibility;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,16 +28,13 @@ class NudgeRecommendationServiceTest {
     private ApplicationActionRepository actionRepository;
 
     @Mock
-    private WorkingDayService workingDayService;
-
-    @Mock
-    private FollowUpFeasibilityService followUpFeasibilityService;
+    private com.nextapply.applications.service.action.ApplicationActionPlanningService planningService;
 
     @InjectMocks
     private NudgeRecommendationService nudgeRecommendationService;
 
     @Test
-    void recommendNudgeKeepsExistingPendingNudgeStable() {
+    void recommendNudgeReturnsFirstPendingNudgeAfterReconcile() {
         Application application = new Application();
 
         ApplicationContact contact = new ApplicationContact();
@@ -49,21 +45,9 @@ class NudgeRecommendationServiceTest {
         pendingNudge.setStatus(ApplicationActionStatus.PENDING);
         pendingNudge.setRecommendedFor(LocalDate.now());
         pendingNudge.setReasoningSummary("Existing pending nudge");
+        pendingNudge.setChannel(ApplicationActionChannel.LINKEDIN);
+        pendingNudge.setTargetContact(contact);
 
-        when(workingDayService.nextWorkingDayOnOrAfter(LocalDate.now())).thenReturn(LocalDate.now());
-        when(followUpFeasibilityService.resolve(application)).thenReturn(new FollowUpFeasibilityContext(
-                ApplicationChannel.COMPANY_WEBSITE,
-                FollowUpFeasibility.FOLLOW_UP_POSSIBLE_IF_CONTACT_KNOWN,
-                true,
-                true,
-                false,
-                true,
-                false,
-                true,
-                null,
-                contact,
-                List.of(contact)
-        ));
         when(actionRepository.findAllByApplicationOrderByRecommendedForAscCreatedAtAsc(application))
                 .thenReturn(List.of(pendingNudge));
 
@@ -75,30 +59,21 @@ class NudgeRecommendationServiceTest {
         assertEquals(ApplicationActionChannel.LINKEDIN, candidate.get().channel());
         assertEquals(contact, candidate.get().targetContact());
         assertEquals("Existing pending nudge", candidate.get().reasoningSummary());
+        verify(planningService).reconcile(application);
     }
 
     @Test
-    void recommendNudgeReturnsEmptyWhenNoUsableContactChannelExists() {
+    void recommendNudgeReturnsEmptyWhenNoPendingNudgeExists() {
         Application application = new Application();
-        ApplicationContact contact = new ApplicationContact();
+        ApplicationAction pendingPortalCheck = new ApplicationAction();
+        pendingPortalCheck.setActionType(ApplicationActionType.CHECK_PORTAL_STATUS);
+        pendingPortalCheck.setStatus(ApplicationActionStatus.PENDING);
 
-        when(workingDayService.nextWorkingDayOnOrAfter(LocalDate.now())).thenReturn(LocalDate.now());
-        when(followUpFeasibilityService.resolve(application)).thenReturn(new FollowUpFeasibilityContext(
-                ApplicationChannel.COMPANY_WEBSITE,
-                FollowUpFeasibility.FOLLOW_UP_POSSIBLE_IF_CONTACT_KNOWN,
-                true,
-                true,
-                false,
-                false,
-                false,
-                false,
-                null,
-                contact,
-                List.of(contact)
-        ));
+        when(actionRepository.findAllByApplicationOrderByRecommendedForAscCreatedAtAsc(application))
+                .thenReturn(List.of(pendingPortalCheck));
 
         Optional<ActionRecommendationCandidate> candidate = nudgeRecommendationService.recommendNudge(application, null);
-
         assertTrue(candidate.isEmpty());
+        verify(planningService).reconcile(application);
     }
 }

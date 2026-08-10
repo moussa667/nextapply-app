@@ -17,6 +17,7 @@ import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.enums.ActionReminderChannel;
 import com.nextapply.applications.enums.ActionReminderStatus;
 import com.nextapply.applications.enums.ActionReminderType;
+import com.nextapply.applications.enums.ApplicationActionReminderMode;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.repository.ActionReminderRepository;
@@ -67,9 +68,9 @@ class ActionReminderServiceTest {
         verify(reminderRepository).saveAll(captor.capture());
 
         List<ActionReminder> savedReminders = captor.getValue();
-        assertEquals(3, savedReminders.size());
+        assertEquals(2, savedReminders.size());
         assertTrue(savedReminders.stream().anyMatch(reminder ->
-                reminder.getReminderType() == ActionReminderType.DAY_BEFORE
+                reminder.getReminderType() == ActionReminderType.SAME_DAY
                         && reminder.getChannel() == ActionReminderChannel.EMAIL
                         && reminder.getStatus() == ActionReminderStatus.PENDING
         ));
@@ -78,11 +79,56 @@ class ActionReminderServiceTest {
                         && reminder.getChannel() == ActionReminderChannel.IN_APP
                         && reminder.getStatus() == ActionReminderStatus.PENDING
         ));
+    }
+
+    @Test
+    void syncRemindersForReinforcedActionAddsOverdueInAppReminder() throws Exception {
+        setField(actionReminderService, "reminderZoneId", "UTC");
+        setField(actionReminderService, "sameDayHour", 8);
+        setField(actionReminderService, "overdueHour", 10);
+
+        ApplicationAction action = buildPendingAction(LocalDate.now().plusDays(2));
+        action.setReminderMode(ApplicationActionReminderMode.REINFORCED);
+        action.setRecommendedUntil(action.getRecommendedFor().plusDays(2));
+
+        when(reminderRepository.findAllByActionOrderByScheduledForAscCreatedAtAsc(action)).thenReturn(List.of());
+        when(reminderRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        actionReminderService.syncRemindersForAction(action);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ActionReminder>> captor = ArgumentCaptor.forClass(List.class);
+        verify(reminderRepository).saveAll(captor.capture());
+
+        List<ActionReminder> savedReminders = captor.getValue();
+        assertEquals(3, savedReminders.size());
         assertTrue(savedReminders.stream().anyMatch(reminder ->
                 reminder.getReminderType() == ActionReminderType.OVERDUE_NUDGE
                         && reminder.getChannel() == ActionReminderChannel.IN_APP
-                        && reminder.getStatus() == ActionReminderStatus.PENDING
         ));
+    }
+
+    @Test
+    void syncRemindersForInAppOnlyActionAvoidsEmailReminder() throws Exception {
+        setField(actionReminderService, "reminderZoneId", "UTC");
+        setField(actionReminderService, "sameDayHour", 8);
+
+        ApplicationAction action = buildPendingAction(LocalDate.now().plusDays(2));
+        action.setReminderMode(ApplicationActionReminderMode.IN_APP_ONLY);
+
+        when(reminderRepository.findAllByActionOrderByScheduledForAscCreatedAtAsc(action)).thenReturn(List.of());
+        when(reminderRepository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        actionReminderService.syncRemindersForAction(action);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ActionReminder>> captor = ArgumentCaptor.forClass(List.class);
+        verify(reminderRepository).saveAll(captor.capture());
+
+        List<ActionReminder> savedReminders = captor.getValue();
+        assertEquals(1, savedReminders.size());
+        assertEquals(ActionReminderChannel.IN_APP, savedReminders.getFirst().getChannel());
+        assertEquals(ActionReminderType.SAME_DAY, savedReminders.getFirst().getReminderType());
     }
 
     @Test

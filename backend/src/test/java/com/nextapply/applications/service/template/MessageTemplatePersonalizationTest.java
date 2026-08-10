@@ -163,6 +163,9 @@ class MessageTemplatePersonalizationTest {
                 false,
                 false,
                 false,
+                false,
+                false,
+                null,
                 null,
                 null,
                 List.of()

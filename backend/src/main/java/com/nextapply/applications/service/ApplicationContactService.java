@@ -6,6 +6,8 @@ import com.nextapply.applications.dto.CreateApplicationContactRequest;
 import com.nextapply.applications.dto.UpdateApplicationContactRequest;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationContact;
+import com.nextapply.applications.enums.ApplicationContactChannel;
+import com.nextapply.applications.enums.ApplicationContactConnectionStatus;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.ApplicationContactRepository;
 import com.nextapply.applications.repository.ApplicationRepository;
@@ -155,9 +157,12 @@ public class ApplicationContactService {
         contact.setFullName(request.fullName().trim());
         contact.setEmail(trimToNull(request.email()));
         contact.setLinkedinUrl(trimToNull(request.linkedinUrl()));
+        contact.setPhone(trimToNull(request.phone()));
         contact.setCity(trimToNull(request.city()));
         contact.setRoleOrTitle(trimToNull(request.roleOrTitle()));
         contact.setContactType(request.contactType());
+        contact.setChannel(resolveChannel(request.channel()));
+        applyConnectionState(contact, request.connectionStatus(), true);
         contact.setNotes(trimToNull(request.notes()));
         contact.setPrimaryContact(request.primaryContact());
     }
@@ -166,11 +171,45 @@ public class ApplicationContactService {
         contact.setFullName(request.fullName().trim());
         contact.setEmail(trimToNull(request.email()));
         contact.setLinkedinUrl(trimToNull(request.linkedinUrl()));
+        contact.setPhone(trimToNull(request.phone()));
         contact.setCity(trimToNull(request.city()));
         contact.setRoleOrTitle(trimToNull(request.roleOrTitle()));
         contact.setContactType(request.contactType());
+        contact.setChannel(resolveChannel(request.channel()));
+        applyConnectionState(contact, request.connectionStatus(), false);
         contact.setNotes(trimToNull(request.notes()));
         contact.setPrimaryContact(request.primaryContact());
+    }
+
+    private ApplicationContactChannel resolveChannel(ApplicationContactChannel requestedChannel) {
+        return requestedChannel == null ? ApplicationContactChannel.UNKNOWN : requestedChannel;
+    }
+
+    private void applyConnectionState(
+            ApplicationContact contact,
+            ApplicationContactConnectionStatus requestedStatus,
+            boolean creating
+    ) {
+        ApplicationContactConnectionStatus previousStatus = creating || contact.getConnectionStatus() == null
+                ? ApplicationContactConnectionStatus.UNKNOWN
+                : contact.getConnectionStatus();
+        ApplicationContactConnectionStatus nextStatus = requestedStatus == null
+                ? ApplicationContactConnectionStatus.UNKNOWN
+                : requestedStatus;
+
+        contact.setConnectionStatus(nextStatus);
+
+        if (nextStatus == ApplicationContactConnectionStatus.REQUEST_PENDING
+                && previousStatus != ApplicationContactConnectionStatus.REQUEST_PENDING
+                && contact.getConnectionRequestedAt() == null) {
+            contact.setConnectionRequestedAt(Instant.now());
+        }
+
+        if (nextStatus == ApplicationContactConnectionStatus.CONNECTED
+                && previousStatus != ApplicationContactConnectionStatus.CONNECTED
+                && contact.getConnectedAt() == null) {
+            contact.setConnectedAt(Instant.now());
+        }
     }
 
     private ApplicationContactSuggestionResponse toSuggestion(
@@ -205,9 +244,14 @@ public class ApplicationContactService {
                 representative.getFullName(),
                 representative.getEmail(),
                 representative.getLinkedinUrl(),
+                representative.getPhone(),
                 representative.getCity(),
                 representative.getRoleOrTitle(),
                 representative.getContactType(),
+                representative.getChannel(),
+                representative.getConnectionStatus(),
+                representative.getConnectionRequestedAt(),
+                representative.getConnectedAt(),
                 representative.getNotes(),
                 representative.isPrimaryContact(),
                 representative.getApplication().getJobTitle(),

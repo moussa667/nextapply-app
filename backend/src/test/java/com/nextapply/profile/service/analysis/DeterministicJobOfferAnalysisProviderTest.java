@@ -80,6 +80,31 @@ class DeterministicJobOfferAnalysisProviderTest {
     }
 
     @Test
+    void analyzeDoesNotDropSkillsListedOneBulletPerLine() {
+        JobOfferAnalysisResult result = provider.analyze("""
+                Frontend Skills
+
+                - HTML5
+                - Vue.js, JavaScript, PostgreSQL, SQL, React
+
+                Backend Skills
+
+                - Strong proficiency in Java
+                - Spring Boot
+                - JPA / Hibernate
+                """);
+
+        assertTrue(
+                result.requiredSkills().contains("Java") || result.preferredSkills().contains("Java"),
+                () -> "Java should not disappear from both required and preferred: " + result.requiredSkills()
+        );
+        assertTrue(
+                result.requiredSkills().contains("Spring Boot") || result.preferredSkills().contains("Spring Boot"),
+                () -> "Spring Boot should not disappear from both required and preferred: " + result.requiredSkills()
+        );
+    }
+
+    @Test
     void analyzeKeepsTitleAndTechnologyStackSkillsWhenRequiredLineIsNarrower() {
         JobOfferAnalysisResult result = provider.analyze("""
                 Développeur .NET Casablanca, Maroc

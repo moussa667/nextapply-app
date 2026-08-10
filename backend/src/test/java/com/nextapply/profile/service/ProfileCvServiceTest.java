@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,11 +28,13 @@ import com.nextapply.profile.service.storage.CvStorageService;
 import com.nextapply.users.entity.User;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -135,6 +139,32 @@ class ProfileCvServiceTest {
         ArgumentCaptor<CandidateCv> cvCaptor = ArgumentCaptor.forClass(CandidateCv.class);
         verify(candidateCvRepository, atLeastOnce()).saveAndFlush(cvCaptor.capture());
         assertEquals("user-id/uploaded-cv.pdf", cvCaptor.getAllValues().getFirst().getStorageKey());
+    }
+
+    @Test
+    void makeDefaultClearsOtherDefaultsBeforeFlushingNewDefault() {
+        User user = new User();
+        user.setId(UUID.randomUUID());
+
+        UUID cvId = UUID.randomUUID();
+        CandidateCv cv = new CandidateCv();
+        cv.setId(cvId);
+        cv.setUser(user);
+
+        when(candidateCvRepository.findByIdAndUser(cvId, user)).thenReturn(Optional.of(cv));
+        when(candidateCvRepository.saveAndFlush(any(CandidateCv.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(cvSkillRepository.findAllByCvOrderByManuallyAddedDescVerifiedDescDisplayNameAsc(cv)).thenReturn(List.of());
+
+        profileCvService.makeDefault(user, cvId);
+
+        assertEquals(Boolean.TRUE, cv.isDefaultCv());
+
+        // Regression guard: the other CVs' default flag must be cleared BEFORE the new
+        // default is flushed, otherwise two rows briefly have is_default = true and the
+        // uq_candidate_cvs_default_per_user partial unique index rejects the flush.
+        InOrder order = inOrder(candidateCvRepository);
+        order.verify(candidateCvRepository).clearDefaultFlagForUserExcept(eq(user), eq(cvId));
+        order.verify(candidateCvRepository).saveAndFlush(cv);
     }
 
     @Test

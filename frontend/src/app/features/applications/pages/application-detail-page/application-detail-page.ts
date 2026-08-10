@@ -6,27 +6,38 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 
 import {
+  APPLICATION_CONTACT_CHANNEL_OPTIONS,
   APPLICATION_CONTACT_TYPE_OPTIONS,
   APPLICATION_STATUS_OPTIONS,
   ApplicationAction,
   ApplicationActionChannel,
+  ApplicationActionReminderMode,
   ApplicationActionStatus,
+  ApplicationActionTimingStatus,
   ApplicationActionType,
   ApplicationContact,
+  ApplicationContactChannel,
   ApplicationContactSuggestion,
   ApplicationContactType,
   ApplicationDetail,
+  ApplicationProcessSpeed,
   ApplicationRecommendation,
+  RescheduleActionRequest,
   ApplicationStatus,
   ApplicationStatusHistory,
   CompleteActionRequest,
+  getApplicationActionTimingStatusTranslationKey,
   getApplicationChannelLabel,
   getFollowUpFeasibilityTranslationKey,
   getRecommendationKindTranslationKey,
+  JobOfferAnalysisResponse,
   MessageTemplateSuggestion,
   SuggestedMessageTemplatesResponse,
+  UpdateApplicationRequest,
 } from '../../../../core/models/application.models';
+import { ProfileCvSummary } from '../../../../core/models/profile.models';
 import { ApplicationsService } from '../../../../core/services/applications.service';
+import { ProfileCvService } from '../../../../core/services/profile-cv.service';
 import { RemindersService } from '../../../../core/services/reminders.service';
 import { Badge } from '../../../../shared/ui/badge/badge';
 import { Section } from '../../../../shared/ui/section/section';
@@ -40,6 +51,7 @@ import { ApplicationStatusBadge } from '../../components/application-status-badg
 })
 export class ApplicationDetailPage implements OnInit {
   private readonly applicationsService = inject(ApplicationsService);
+  private readonly profileCvService = inject(ProfileCvService);
   private readonly remindersService = inject(RemindersService);
   private readonly translate = inject(TranslateService);
   private readonly route = inject(ActivatedRoute);
@@ -77,6 +89,24 @@ export class ApplicationDetailPage implements OnInit {
   readonly templateSuggestions = signal<MessageTemplateSuggestion[]>([]);
   readonly selectedActionId = signal<string | null>(null);
   readonly selectedTemplateId = signal<string | null>(null);
+  readonly rescheduleValues = signal<Record<string, string>>({});
+
+  readonly personalizationExpanded = signal(false);
+  readonly personalizationCvs = signal<ProfileCvSummary[]>([]);
+  readonly personalizationCvId = signal('');
+  readonly personalizationJobDescription = signal('');
+  readonly personalizationRelevantSkills = signal<string[]>([]);
+  readonly personalizationOfferAnalysis = signal<JobOfferAnalysisResponse | null>(null);
+  readonly analyzingOffer = signal(false);
+  readonly analysisError = signal('');
+  readonly savingPersonalization = signal(false);
+  readonly personalizationMessage = signal('');
+
+  readonly selectedPersonalizationCv = computed(() =>
+    this.personalizationCvs().find((cv) => cv.id === this.personalizationCvId()) ?? null,
+  );
+  readonly personalizationMatchedSkills = computed(() => this.personalizationOfferAnalysis()?.matchedSkills ?? []);
+  readonly personalizationMissingSkills = computed(() => this.personalizationOfferAnalysis()?.missingSkills ?? []);
 
   readonly statusForm = new FormGroup({
     newStatus: new FormControl<ApplicationStatus>('APPLIED', {
@@ -91,17 +121,22 @@ export class ApplicationDetailPage implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(150)],
     }),
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.email, Validators.maxLength(255)],
-    }),
-    linkedinUrl: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2048)] }),
-    city: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
     roleOrTitle: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(150)] }),
     contactType: new FormControl<ApplicationContactType>('RECRUITER', {
       nonNullable: true,
       validators: [Validators.required],
     }),
+    channel: new FormControl<ApplicationContactChannel>('UNKNOWN', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.email, Validators.maxLength(255)],
+    }),
+    linkedinUrl: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(2048)] }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(50)] }),
+    city: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
     notes: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(5000)] }),
     primaryContact: new FormControl(false, { nonNullable: true }),
   });
@@ -120,11 +155,15 @@ export class ApplicationDetailPage implements OnInit {
 
   protected readonly statusOptions = APPLICATION_STATUS_OPTIONS;
   protected readonly contactTypeOptions = APPLICATION_CONTACT_TYPE_OPTIONS;
+  protected readonly contactChannelOptions = APPLICATION_CONTACT_CHANNEL_OPTIONS;
 
   protected readonly activeActions = computed(() => sortPendingActions(this.actions()));
+  protected readonly messageReadyActions = computed(() =>
+    this.activeActions().filter((action) => action.canPrepareMessage),
+  );
   protected readonly actionHistory = computed(() => sortHistoricalActions(this.actions()));
   protected readonly composerAction = computed(
-    () => this.activeActions().find((action) => action.id === this.selectedActionId()) ?? null,
+    () => this.messageReadyActions().find((action) => action.id === this.selectedActionId()) ?? null,
   );
   protected readonly selectedTemplate = computed(
     () => this.templateSuggestions().find((template) => template.id === this.selectedTemplateId()) ?? null,
@@ -172,6 +211,20 @@ export class ApplicationDetailPage implements OnInit {
       : this.translate.instant('actionChannel.none');
   }
 
+  protected formatTimingStatus(timingStatus?: ApplicationActionTimingStatus | null): string {
+    return this.translate.instant(getApplicationActionTimingStatusTranslationKey(timingStatus));
+  }
+
+  protected formatReminderMode(reminderMode?: ApplicationActionReminderMode | null): string {
+    return this.translate.instant(`actionReminderMode.${reminderMode ?? 'NORMAL'}`);
+  }
+
+  protected formatProcessSpeed(processSpeed?: ApplicationProcessSpeed | null): string {
+    return processSpeed
+      ? this.translate.instant(`processSpeed.${processSpeed}`)
+      : this.translate.instant('appDetail.info.notFilled');
+  }
+
   protected formatVariantStyle(variant?: 'CONCISE' | 'PERSONALIZED' | null): string {
     if (!variant) {
       return '';
@@ -211,12 +264,30 @@ export class ApplicationDetailPage implements OnInit {
     return this.translate.instant(`actionStatus.${status}`);
   }
 
+  protected hasActionWindow(action: Pick<ApplicationAction, 'recommendedFrom' | 'targetDate' | 'recommendedUntil'>): boolean {
+    return !!(action.recommendedFrom || action.targetDate || action.recommendedUntil);
+  }
+
+  protected getRescheduleValue(action: ApplicationAction): string {
+    return (
+      this.rescheduleValues()[action.id] ??
+      action.recommendedUntil ??
+      action.targetDate ??
+      action.recommendedFor ??
+      ''
+    );
+  }
+
   protected statusLabel(status: ApplicationStatus): string {
     return this.translate.instant(`status.${status}`);
   }
 
   protected contactTypeLabel(contactType: ApplicationContactType): string {
     return this.translate.instant(`contactType.${contactType}`);
+  }
+
+  protected contactChannelLabel(channel?: ApplicationContactChannel | null): string {
+    return this.translate.instant(`contactChannel.${channel ?? 'UNKNOWN'}`);
   }
 
   canToggleArchive(application: Pick<ApplicationDetail, 'archived' | 'currentStatus'>): boolean {
@@ -289,9 +360,11 @@ export class ApplicationDetailPage implements OnInit {
       fullName: '',
       email: '',
       linkedinUrl: '',
+      phone: '',
       city: '',
       roleOrTitle: '',
       contactType: 'RECRUITER',
+      channel: 'UNKNOWN',
       notes: '',
       primaryContact: this.contacts().length === 0,
     });
@@ -309,9 +382,11 @@ export class ApplicationDetailPage implements OnInit {
       fullName: contact.fullName,
       email: contact.email ?? '',
       linkedinUrl: contact.linkedinUrl ?? '',
+      phone: contact.phone ?? '',
       city: contact.city ?? '',
       roleOrTitle: contact.roleOrTitle ?? '',
       contactType: contact.contactType,
+      channel: contact.channel ?? 'UNKNOWN',
       notes: contact.notes ?? '',
       primaryContact: contact.primaryContact,
     });
@@ -325,9 +400,11 @@ export class ApplicationDetailPage implements OnInit {
       fullName: '',
       email: '',
       linkedinUrl: '',
+      phone: '',
       city: '',
       roleOrTitle: '',
       contactType: 'RECRUITER',
+      channel: 'UNKNOWN',
       notes: '',
       primaryContact: false,
     });
@@ -345,9 +422,11 @@ export class ApplicationDetailPage implements OnInit {
       fullName: raw.fullName.trim(),
       email: toNullable(raw.email),
       linkedinUrl: toNullable(raw.linkedinUrl),
+      phone: toNullable(raw.phone),
       city: toNullable(raw.city),
       roleOrTitle: toNullable(raw.roleOrTitle),
       contactType: raw.contactType,
+      channel: raw.channel,
       notes: toNullable(raw.notes),
       primaryContact: raw.primaryContact,
     };
@@ -401,9 +480,11 @@ export class ApplicationDetailPage implements OnInit {
       fullName: suggestion.fullName,
       email: suggestion.email ?? '',
       linkedinUrl: suggestion.linkedinUrl ?? '',
+      phone: suggestion.phone ?? '',
       city: suggestion.city ?? '',
       roleOrTitle: suggestion.roleOrTitle ?? '',
       contactType: suggestion.contactType,
+      channel: suggestion.channel ?? 'UNKNOWN',
       notes: suggestion.notes ?? '',
       primaryContact: this.contactForm.controls.primaryContact.value,
     });
@@ -435,6 +516,36 @@ export class ApplicationDetailPage implements OnInit {
       },
       error: () => this.errorMessage.set(this.t('appDetail.actions.actionError')),
     });
+  }
+
+  updateRescheduleValue(actionId: string, event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.rescheduleValues.update((current) => ({ ...current, [actionId]: value }));
+  }
+
+  rescheduleAction(action: ApplicationAction): void {
+    const targetDate = this.getRescheduleValue(action);
+    if (!targetDate) {
+      return;
+    }
+
+    const request: RescheduleActionRequest = { targetDate };
+
+    this.actionBusyId.set(action.id);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+
+    this.applicationsService
+      .rescheduleAction(action.id, request)
+      .pipe(finalize(() => this.actionBusyId.set(null)))
+      .subscribe({
+        next: () => {
+          this.successMessage.set(this.t('appDetail.actions.rescheduled'));
+          this.remindersService.loadUnreadReminders();
+          this.loadActionPlan();
+        },
+        error: () => this.errorMessage.set(this.t('appDetail.actions.rescheduleError')),
+      });
   }
 
   selectComposerAction(actionId: string): void {
@@ -560,10 +671,179 @@ export class ApplicationDetailPage implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (application) => {
+          const isFirstLoad = this.application() === null;
           this.application.set(application);
           this.statusForm.controls.newStatus.setValue(application.currentStatus);
+
+          if (isFirstLoad) {
+            this.initializePersonalization(application);
+          }
         },
         error: () => this.errorMessage.set(this.t('appDetail.loadError')),
+      });
+  }
+
+  private initializePersonalization(application: ApplicationDetail): void {
+    this.personalizationCvId.set(application.selectedCvId ?? '');
+    this.personalizationJobDescription.set(application.jobDescription ?? '');
+    this.personalizationRelevantSkills.set([...(application.relevantSkills ?? [])]);
+    this.personalizationExpanded.set(
+      !!application.jobDescription || (application.relevantSkills ?? []).length > 0,
+    );
+
+    if (application.skillAnalysis) {
+      this.personalizationOfferAnalysis.set({
+        cvId: application.skillAnalysis.cvId ?? application.selectedCvId ?? '',
+        requiredSkills: application.skillAnalysis.requiredSkills ?? [],
+        preferredSkills: application.skillAnalysis.preferredSkills ?? [],
+        matchedSkills: application.skillAnalysis.matchedSkills ?? [],
+        preferredMatchedSkills: application.skillAnalysis.preferredMatchedSkills ?? [],
+        missingSkills: application.skillAnalysis.missingSkills ?? [],
+        selectedSkills: application.skillAnalysis.selectedSkills ?? [],
+        analysisProvider: application.skillAnalysis.analysisProvider,
+        analysisVersion: application.skillAnalysis.analysisVersion,
+        experienceRequirement: application.skillAnalysis.experienceRequirement ?? null,
+        contractType: application.skillAnalysis.contractType ?? null,
+        detectedLocation: application.skillAnalysis.detectedLocation ?? null,
+        primaryResponsibilities: application.skillAnalysis.primaryResponsibilities ?? [],
+        manualFallbackRecommended: (application.skillAnalysis.matchedSkills ?? []).length === 0,
+      });
+    }
+
+    if (this.personalizationExpanded()) {
+      this.loadPersonalizationCvs();
+    }
+  }
+
+  private loadPersonalizationCvs(): void {
+    this.profileCvService.listCvs().subscribe({
+      next: (cvs) => {
+        this.personalizationCvs.set(cvs);
+        if (!this.personalizationCvId()) {
+          const preferred = cvs.find((cv) => cv.isDefault) ?? cvs[0] ?? null;
+          this.personalizationCvId.set(preferred?.id ?? '');
+        }
+      },
+      error: () => this.personalizationCvs.set([]),
+    });
+  }
+
+  openPersonalization(): void {
+    this.personalizationExpanded.set(true);
+
+    if (this.personalizationCvs().length === 0) {
+      this.loadPersonalizationCvs();
+    }
+  }
+
+  updatePersonalizationCvId(event: Event): void {
+    this.personalizationCvId.set((event.target as HTMLSelectElement).value);
+  }
+
+  updatePersonalizationJobDescription(event: Event): void {
+    this.personalizationJobDescription.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  isPersonalizationSkillSelected(skill: string): boolean {
+    return this.personalizationRelevantSkills().includes(skill);
+  }
+
+  togglePersonalizationSkill(skill: string): void {
+    const current = this.personalizationRelevantSkills();
+
+    if (current.includes(skill)) {
+      this.personalizationRelevantSkills.set(current.filter((value) => value !== skill));
+      return;
+    }
+
+    if (current.length >= 4) {
+      return;
+    }
+
+    this.personalizationRelevantSkills.set([...current, skill]);
+  }
+
+  analyzePersonalizationOffer(): void {
+    const cvId = this.personalizationCvId();
+    const jobDescription = this.personalizationJobDescription().trim();
+
+    if (!cvId || !jobDescription) {
+      this.analysisError.set(this.t('appForm.personalization.analysisMissingInput'));
+      return;
+    }
+
+    this.analyzingOffer.set(true);
+    this.analysisError.set('');
+    this.personalizationMessage.set('');
+
+    this.applicationsService
+      .analyzeJobOffer({ cvId, jobDescription, selectedSkills: null })
+      .pipe(finalize(() => this.analyzingOffer.set(false)))
+      .subscribe({
+        next: (analysis) => {
+          this.personalizationOfferAnalysis.set(analysis);
+          this.personalizationRelevantSkills.set([...(analysis.selectedSkills ?? [])]);
+        },
+        error: () => {
+          this.personalizationOfferAnalysis.set(null);
+          this.analysisError.set(this.t('appForm.personalization.analysisError'));
+        },
+      });
+  }
+
+  savePersonalization(): void {
+    const current = this.application();
+
+    if (!current) {
+      return;
+    }
+
+    this.savingPersonalization.set(true);
+    this.personalizationMessage.set('');
+    this.errorMessage.set('');
+
+    const analysis = this.personalizationOfferAnalysis();
+    const request: UpdateApplicationRequest = {
+      companyName: current.companyName,
+      jobTitle: current.jobTitle,
+      applicationDate: current.applicationDate,
+      applicationTime: current.applicationTime ?? null,
+      channel: current.applicationChannel ? null : current.channel ?? null,
+      applicationChannel: current.applicationChannel ?? null,
+      location: current.location ?? null,
+      companyType: current.companyType ?? null,
+      processSpeed: current.processSpeed ?? null,
+      jobUrl: current.jobUrl ?? null,
+      notes: current.notes ?? null,
+      jobDescription: this.personalizationJobDescription().trim() || null,
+      applicationClosingDate: current.applicationClosingDate ?? null,
+      employerExpectedResponseDate: current.employerExpectedResponseDate ?? null,
+      employerResponseDelayDays: current.employerResponseDelayDays ?? null,
+      doNotContactBefore: current.doNotContactBefore ?? null,
+      employerSaysNoFollowUp: current.employerSaysNoFollowUp,
+      rollingRecruitment: current.rollingRecruitment,
+      urgentRecruitment: current.urgentRecruitment,
+      explicitContactInvitation: current.explicitContactInvitation,
+      explicitInstructionNotes: current.explicitInstructionNotes ?? null,
+      selectedCvId: this.personalizationCvId() || null,
+      requiredSkills: analysis?.requiredSkills ?? current.requiredSkills ?? [],
+      relevantSkills: this.personalizationRelevantSkills(),
+      fitStatement: current.fitStatement ?? null,
+      hasDirectContact: current.hasDirectContact,
+      recruiterEmailKnown: current.recruiterEmailKnown,
+      recruiterLinkedinKnown: current.recruiterLinkedinKnown,
+      doNotFollowUp: current.doNotFollowUp,
+    };
+
+    this.applicationsService
+      .updateApplication(current.id, request)
+      .pipe(finalize(() => this.savingPersonalization.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.application.set(updated);
+          this.personalizationMessage.set(this.t('appDetail.personalization.saved'));
+        },
+        error: () => this.errorMessage.set(this.t('appDetail.personalization.saveError')),
       });
   }
 
@@ -681,7 +961,7 @@ export class ApplicationDetailPage implements OnInit {
   }
 
   private syncMessageWorkbench(actions: ApplicationAction[]): void {
-    const pendingActions = sortPendingActions(actions);
+    const pendingActions = sortPendingActions(actions).filter((action) => action.canPrepareMessage);
 
     if (pendingActions.length === 0) {
       this.resetMessageWorkbench();
@@ -772,8 +1052,15 @@ function sortPendingActions(actions: ApplicationAction[]): ApplicationAction[] {
   return actions
     .filter((action) => action.status === 'PENDING')
     .sort((left, right) => {
-      const leftDate = left.recommendedFor ?? '9999-12-31';
-      const rightDate = right.recommendedFor ?? '9999-12-31';
+      const leftTiming = timingPriority(left.timingStatus);
+      const rightTiming = timingPriority(right.timingStatus);
+
+      if (leftTiming !== rightTiming) {
+        return leftTiming - rightTiming;
+      }
+
+      const leftDate = left.targetDate ?? left.recommendedFor ?? '9999-12-31';
+      const rightDate = right.targetDate ?? right.recommendedFor ?? '9999-12-31';
 
       if (leftDate !== rightDate) {
         return leftDate.localeCompare(rightDate);
@@ -798,13 +1085,43 @@ function sortHistoricalActions(actions: ApplicationAction[]): ApplicationAction[
 
 function recommendationPriority(actionType: ApplicationActionType): number {
   switch (actionType) {
-    case 'FOLLOW_UP_1':
+    case 'FIND_CONTACT':
       return 0;
-    case 'FOLLOW_UP_2':
+    case 'SEND_CONNECTION_REQUEST':
       return 1;
+    case 'SEND_NUDGE':
     case 'NUDGE':
       return 2;
-    case 'NOTE':
+    case 'FOLLOW_UP_1':
       return 3;
+    case 'CHECK_PORTAL_STATUS':
+      return 4;
+    case 'FOLLOW_UP_2':
+      return 5;
+    case 'NOTE':
+      return 6;
+  }
+}
+
+function timingPriority(timingStatus?: ApplicationActionTimingStatus | null): number {
+  switch (timingStatus) {
+    case 'OVERDUE':
+      return 0;
+    case 'DUE_TODAY':
+      return 1;
+    case 'WITHIN_WINDOW':
+      return 2;
+    case 'AVAILABLE':
+      return 3;
+    case 'UPCOMING':
+      return 4;
+    case 'BLOCKED':
+      return 5;
+    case 'DONE':
+    case 'SKIPPED':
+    case 'CANCELED':
+      return 6;
+    default:
+      return 7;
   }
 }

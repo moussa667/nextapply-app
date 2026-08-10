@@ -2,11 +2,13 @@ package com.nextapply.applications.dto;
 
 import com.nextapply.applications.enums.ApplicationCompanyType;
 import com.nextapply.applications.enums.ApplicationChannel;
+import com.nextapply.applications.enums.ApplicationProcessSpeed;
 import com.nextapply.applications.enums.ApplicationStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -41,8 +43,33 @@ public record CreateApplicationRequest(
         @Size(max = 5000)
         String notes,
 
-        @Size(max = 5000)
+        @Size(max = 20000)
         String jobDescription,
+
+        ApplicationProcessSpeed processSpeed,
+
+        LocalDate applicationClosingDate,
+
+        LocalDate employerExpectedResponseDate,
+
+        Instant responseReceivedAt,
+
+        LocalDate nextExpectedContactDate,
+
+        Integer employerResponseDelayDays,
+
+        LocalDate doNotContactBefore,
+
+        Boolean employerSaysNoFollowUp,
+
+        Boolean rollingRecruitment,
+
+        Boolean urgentRecruitment,
+
+        Boolean explicitContactInvitation,
+
+        @Size(max = 5000)
+        String explicitInstructionNotes,
 
         UUID selectedCvId,
 

@@ -3,6 +3,7 @@ package com.nextapply.shared.web;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -14,6 +15,17 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public org.springframework.http.ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException exception
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "This action conflicts with existing data and could not be completed.",
+                Map.of()
+        );
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     public org.springframework.http.ResponseEntity<ApiErrorResponse> handleResponseStatusException(

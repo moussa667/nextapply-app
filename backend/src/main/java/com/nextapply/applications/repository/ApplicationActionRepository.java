@@ -42,6 +42,12 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             ApplicationActionStatus status
     );
 
+    List<ApplicationAction> findAllByApplicationAndActionTypeInAndStatusOrderByRecommendedForAscCreatedAtAsc(
+            Application application,
+            Collection<ApplicationActionType> actionTypes,
+            ApplicationActionStatus status
+    );
+
     Optional<ApplicationAction> findByIdAndApplication_User(UUID id, User user);
 
     boolean existsByApplicationAndActionTypeAndStatus(
@@ -82,6 +88,11 @@ public interface ApplicationActionRepository extends JpaRepository<ApplicationAc
             User user,
             ApplicationActionStatus status,
             LocalDate recommendedFor
+    );
+
+    List<ApplicationAction> findAllByApplication_UserAndApplication_ArchivedFalseAndStatusOrderByRecommendedForAscCreatedAtAsc(
+            User user,
+            ApplicationActionStatus status
     );
 
     void deleteAllByApplication_User(User user);

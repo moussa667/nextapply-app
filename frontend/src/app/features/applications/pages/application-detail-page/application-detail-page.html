@@ -86,12 +86,28 @@
               @if (rec.reasoningKey) {
                 <p class="next-action-reason">{{ translateRecommendationKey(rec.reasoningKey) }}</p>
               }
+              @if (rec.explanation) {
+                <p class="next-action-reason">{{ rec.explanation }}</p>
+              }
             </div>
             <div class="next-action-meta">
-              @if (rec.recommendedFor) {
+              @if (rec.recommendedFrom || rec.recommendedUntil || rec.targetDate || rec.recommendedFor) {
                 <div>
-                  <span>{{ 'appDetail.recommendation.date' | translate }}</span>
-                  <strong>{{ rec.recommendedFor | date: 'mediumDate' }}</strong>
+                  <span>{{ 'appDetail.recommendation.window' | translate }}</span>
+                  <strong>
+                    @if (rec.recommendedFrom && rec.recommendedUntil && rec.recommendedFrom !== rec.recommendedUntil) {
+                      {{
+                        'appDetail.recommendation.windowRange'
+                          | translate
+                            : {
+                                from: rec.recommendedFrom | date: 'mediumDate',
+                                until: rec.recommendedUntil | date: 'mediumDate'
+                              }
+                      }}
+                    } @else {
+                      {{ (rec.recommendedFrom || rec.recommendedUntil || rec.targetDate || rec.recommendedFor) | date: 'mediumDate' }}
+                    }
+                  </strong>
                 </div>
               }
               @if (rec.channel) {
@@ -100,10 +116,27 @@
                   <strong>{{ formatActionChannel(rec.channel) }}</strong>
                 </div>
               }
-              <div>
-                <span>{{ 'appDetail.recommendation.feasibilityLabel' | translate }}</span>
-                <strong>{{ formatFollowUpFeasibility(rec) }}</strong>
-              </div>
+              @if (rec.targetContactName) {
+                <div>
+                  <span>{{ 'appDetail.recommendation.targetContact' | translate }}</span>
+                  <strong>{{ rec.targetContactName }}</strong>
+                </div>
+              }
+              @if (rec.timingStatus === 'OVERDUE') {
+                <div>
+                  <span>{{ 'appDetail.recommendation.timing' | translate }}</span>
+                  <strong>{{ formatTimingStatus(rec.timingStatus) }}</strong>
+                </div>
+              }
+            </div>
+            <div class="next-action-aux">
+              <app-badge tone="info">{{ formatFollowUpFeasibility(rec) }}</app-badge>
+              @if (rec.availableNow) {
+                <app-badge tone="success">{{ 'appDetail.recommendation.availableNow' | translate }}</app-badge>
+              }
+              @if (rec.canPrepareMessage) {
+                <app-badge tone="primary">{{ 'appDetail.recommendation.canPrepareMessage' | translate }}</app-badge>
+              }
             </div>
             @if (rec.guidanceStepKeys?.length) {
               <ul class="next-action-steps">
@@ -168,43 +201,78 @@
                   <div class="linked-action-head">
                     <div>
                       <strong>{{ formatActionType(action.actionType) }}</strong>
-                      <span>
-                        @if (action.recommendedFor) {
-                          {{ action.recommendedFor | date: 'mediumDate' }}
-                        } @else {
-                          {{ 'appDetail.actions.notPlanned' | translate }}
-                        }
-                      </span>
+                      <span>{{ formatTimingStatus(action.timingStatus) }}</span>
                     </div>
                     <app-badge [tone]="actionStatusTone(action.status, action.isOverdue)">
                       {{ actionStatusLabel(action.status) }}
                     </app-badge>
                   </div>
+                  <div class="linked-action-window">
+                    @if (hasActionWindow(action)) {
+                      <span>
+                        {{ 'appDetail.actions.window' | translate }}
+                        @if (action.recommendedFrom && action.recommendedUntil && action.recommendedFrom !== action.recommendedUntil) {
+                          <strong>
+                            {{
+                              'appDetail.actions.windowRange'
+                                | translate
+                                  : {
+                                      from: action.recommendedFrom | date: 'mediumDate',
+                                      until: action.recommendedUntil | date: 'mediumDate'
+                                    }
+                            }}
+                          </strong>
+                        } @else {
+                          <strong>
+                            {{
+                              (action.recommendedFrom || action.targetDate || action.recommendedFor || action.recommendedUntil)
+                                | date: 'mediumDate'
+                            }}
+                          </strong>
+                        }
+                      </span>
+                    } @else {
+                      <span>{{ 'appDetail.actions.notPlanned' | translate }}</span>
+                    }
+                  </div>
                   <div class="linked-action-meta">
-                    <span>{{ formatActionChannel(action.channel) }}</span>
+                    @if (action.channel) {
+                      <span>{{ formatActionChannel(action.channel) }}</span>
+                    }
                     @if (action.targetContactName) {
                       <span>{{ action.targetContactName }}</span>
+                    }
+                    @if (action.reminderMode) {
+                      <span>{{ formatReminderMode(action.reminderMode) }}</span>
                     }
                     @if (action.isOverdue && action.status === 'PENDING') {
                       <span>{{ 'appDetail.actions.overdue' | translate }}</span>
                     }
+                    @if (action.manuallyRescheduled) {
+                      <span>{{ 'appDetail.actions.manuallyRescheduled' | translate }}</span>
+                    }
                   </div>
                   <p class="reasoning-copy">
-                    {{ action.reasoningSummary || ('appDetail.actions.defaultReasoning' | translate) }}
+                    {{ action.explanation || action.reasoningSummary || ('appDetail.actions.defaultReasoning' | translate) }}
                   </p>
+                  @if (action.blockedReason) {
+                    <p class="timeline-muted">{{ translateRecommendationKey(action.blockedReason) }}</p>
+                  }
                   @if (action.status === 'PENDING') {
                     <div class="linked-action-controls">
-                      <button
-                        class="quiet-button compact"
-                        type="button"
-                        (click)="selectComposerAction(action.id)"
-                      >
-                        {{ 'appDetail.actions.prepare' | translate }}
-                      </button>
+                      @if (action.canPrepareMessage) {
+                        <button
+                          class="quiet-button compact"
+                          type="button"
+                          (click)="selectComposerAction(action.id)"
+                        >
+                          {{ 'appDetail.actions.prepare' | translate }}
+                        </button>
+                      }
                       <button
                         class="primary-button compact"
                         type="button"
-                        [disabled]="actionBusyId() === action.id"
+                        [disabled]="actionBusyId() === action.id || action.blocked"
                         (click)="updateActionState(action, 'done')"
                       >
                         {{ (actionBusyId() === action.id ? 'appDetail.actions.updating' : 'appDetail.actions.done') | translate }}
@@ -226,6 +294,25 @@
                         {{ 'appDetail.actions.cancel' | translate }}
                       </button>
                     </div>
+                    <div class="linked-action-reschedule">
+                      <label class="form-field">
+                        <span>{{ 'appDetail.actions.rescheduleLabel' | translate }}</span>
+                        <input
+                          type="date"
+                          [value]="getRescheduleValue(action)"
+                          [disabled]="actionBusyId() === action.id"
+                          (input)="updateRescheduleValue(action.id, $event)"
+                        />
+                      </label>
+                      <button
+                        class="quiet-button compact"
+                        type="button"
+                        [disabled]="actionBusyId() === action.id || !getRescheduleValue(action)"
+                        (click)="rescheduleAction(action)"
+                      >
+                        {{ 'appDetail.actions.reschedule' | translate }}
+                      </button>
+                    </div>
                   }
                 </article>
               }
@@ -234,7 +321,7 @@
         </section>
       }
 
-      @if (!actionsLoading() && activeActions().length > 0) {
+      @if (!actionsLoading() && messageReadyActions().length > 0) {
         <form class="panel message-workbench" [formGroup]="messageDraftForm" (ngSubmit)="markActionDoneFromDraft()">
           <div class="message-workbench-header">
             <div>
@@ -266,9 +353,9 @@
               <label class="form-field">
                 <span>{{ 'appDetail.workbench.linkedAction' | translate }}</span>
                 <select [value]="selectedActionId() ?? ''" (change)="updateComposerAction($event)">
-                  @for (action of activeActions(); track action.id) {
+                  @for (action of messageReadyActions(); track action.id) {
                     <option [value]="action.id">
-                      {{ formatActionType(action.actionType) }} - {{ action.recommendedFor | date: 'mediumDate' }}
+                      {{ formatActionType(action.actionType) }} - {{ (action.targetDate || action.recommendedFor) | date: 'mediumDate' }}
                     </option>
                   }
                 </select>
@@ -408,9 +495,63 @@
                 </dd>
               </div>
               <div>
+                <dt>{{ 'appDetail.info.processSpeed' | translate }}</dt>
+                <dd [class.is-empty]="!current.processSpeed">
+                  {{ current.processSpeed ? formatProcessSpeed(current.processSpeed) : ('appDetail.info.notFilled' | translate) }}
+                </dd>
+              </div>
+              <div>
                 <dt>{{ 'appDetail.info.followUpPolicy' | translate }}</dt>
                 <dd>
                   {{ (current.doNotFollowUp ? 'appDetail.info.followUpBlocked' : 'appDetail.info.followUpAllowed') | translate }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.applicationClosingDate' | translate }}</dt>
+                <dd [class.is-empty]="!current.applicationClosingDate">
+                  {{ current.applicationClosingDate ? (current.applicationClosingDate | date: 'mediumDate') : ('appDetail.info.notFilled' | translate) }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.expectedResponseDate' | translate }}</dt>
+                <dd [class.is-empty]="!current.employerExpectedResponseDate">
+                  {{ current.employerExpectedResponseDate ? (current.employerExpectedResponseDate | date: 'mediumDate') : ('appDetail.info.notFilled' | translate) }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.responseDelayDays' | translate }}</dt>
+                <dd [class.is-empty]="current.employerResponseDelayDays === null || current.employerResponseDelayDays === undefined">
+                  {{ current.employerResponseDelayDays ?? ('appDetail.info.notFilled' | translate) }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.doNotContactBefore' | translate }}</dt>
+                <dd [class.is-empty]="!current.doNotContactBefore">
+                  {{ current.doNotContactBefore ? (current.doNotContactBefore | date: 'mediumDate') : ('appDetail.info.notFilled' | translate) }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.employerInstruction' | translate }}</dt>
+                <dd>
+                  {{ (current.employerSaysNoFollowUp ? 'appDetail.info.employerNoFollowUp' : 'appDetail.info.employerCanFollowUp') | translate }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.rollingRecruitment' | translate }}</dt>
+                <dd>
+                  {{ (current.rollingRecruitment ? 'appDetail.info.yes' : 'appDetail.info.no') | translate }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.urgentRecruitment' | translate }}</dt>
+                <dd>
+                  {{ (current.urgentRecruitment ? 'appDetail.info.yes' : 'appDetail.info.no') | translate }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'appDetail.info.explicitContactInvitation' | translate }}</dt>
+                <dd>
+                  {{ (current.explicitContactInvitation ? 'appDetail.info.yes' : 'appDetail.info.no') | translate }}
                 </dd>
               </div>
               <div class="detail-item--wide">
@@ -431,6 +572,155 @@
               <div class="notes-block">
                 <p class="eyebrow">{{ 'appDetail.info.notes' | translate }}</p>
                 <p>{{ current.notes }}</p>
+              </div>
+            }
+
+            @if (current.explicitInstructionNotes) {
+              <div class="notes-block">
+                <p class="eyebrow">{{ 'appDetail.info.explicitInstructionNotes' | translate }}</p>
+                <p>{{ current.explicitInstructionNotes }}</p>
+              </div>
+            }
+          </app-section>
+        </article>
+
+        <article class="panel info-card">
+          <app-section
+            [eyebrow]="'appForm.personalization.eyebrow' | translate"
+            [title]="'appForm.personalization.compactTitle' | translate"
+          >
+            @if (!personalizationExpanded()) {
+              <div class="cv-picker-row">
+                @if (selectedPersonalizationCv(); as cv) {
+                  <span>{{ 'appForm.personalization.defaultCvFound' | translate: { name: cv.displayName } }}</span>
+                } @else {
+                  <span>{{ 'appForm.personalization.noDefaultCv' | translate }}</span>
+                }
+                <button class="quiet-button compact" type="button" (click)="openPersonalization()">
+                  {{ 'appForm.personalization.compactTitle' | translate }}
+                </button>
+              </div>
+            } @else {
+              <div class="analysis-toolbar analysis-toolbar--end">
+                <button class="ghost-button compact" type="button" (click)="personalizationExpanded.set(false)">
+                  {{ 'appForm.personalization.collapse' | translate }}
+                </button>
+              </div>
+
+              <div class="form-grid two-columns">
+                <label class="form-field">
+                  <span>{{ 'appForm.personalization.selectedCv' | translate }}</span>
+                  <select [value]="personalizationCvId()" (change)="updatePersonalizationCvId($event)">
+                    <option value="">{{ 'appForm.personalization.selectedCvPlaceholder' | translate }}</option>
+                    @for (cv of personalizationCvs(); track cv.id) {
+                      <option [value]="cv.id">{{ cv.displayName }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+
+              <label class="form-field">
+                <span>{{ 'appForm.personalization.jobDescription' | translate }}</span>
+                <textarea
+                  rows="6"
+                  maxlength="20000"
+                  [value]="personalizationJobDescription()"
+                  (input)="updatePersonalizationJobDescription($event)"
+                  [placeholder]="'appForm.personalization.jobDescriptionPlaceholder' | translate"
+                ></textarea>
+                @if (personalizationJobDescription().length > 20000) {
+                  <small class="field-error">{{ 'appForm.personalization.jobDescriptionTooLong' | translate }}</small>
+                }
+              </label>
+
+              <div class="analysis-toolbar">
+                <button
+                  class="primary-button"
+                  type="button"
+                  [disabled]="
+                    analyzingOffer() ||
+                    !personalizationCvId() ||
+                    !personalizationJobDescription().trim() ||
+                    personalizationJobDescription().length > 20000
+                  "
+                  (click)="analyzePersonalizationOffer()"
+                >
+                  <i class="pi pi-sparkles" aria-hidden="true"></i>
+                  {{ (analyzingOffer() ? 'appForm.personalization.analyzing' : 'appForm.personalization.analyze') | translate }}
+                </button>
+              </div>
+
+              @if (analysisError()) {
+                <p class="form-row-hint analysis-hint analysis-hint--warning">{{ analysisError() }}</p>
+              }
+
+              @if (personalizationOfferAnalysis(); as analysis) {
+                <div class="analysis-results">
+                  <div class="analysis-metrics">
+                    <article class="analysis-metric">
+                      <strong>{{ analysis.matchedSkills.length }}</strong>
+                      <span>{{ 'appForm.personalization.matchedCount' | translate }}</span>
+                    </article>
+                    <article class="analysis-metric">
+                      <strong>{{ analysis.missingSkills.length }}</strong>
+                      <span>{{ 'appForm.personalization.missingCount' | translate }}</span>
+                    </article>
+                    <article class="analysis-metric">
+                      <strong>{{ personalizationRelevantSkills().length }}</strong>
+                      <span>{{ 'appForm.personalization.selectedCount' | translate }}</span>
+                    </article>
+                  </div>
+
+                  @if (personalizationMatchedSkills().length > 0) {
+                    <div class="analysis-block">
+                      <div class="personalization-copy">
+                        <strong>{{ 'appForm.personalization.matchedSkills' | translate }}</strong>
+                        <p>{{ 'appForm.personalization.matchedSkillsHelp' | translate }}</p>
+                      </div>
+                      <div class="skill-option-list">
+                        @for (skill of personalizationMatchedSkills(); track skill) {
+                          <button
+                            class="skill-toggle"
+                            type="button"
+                            [class.active]="isPersonalizationSkillSelected(skill)"
+                            (click)="togglePersonalizationSkill(skill)"
+                          >
+                            {{ skill }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  @if (personalizationMissingSkills().length > 0) {
+                    <div class="analysis-block">
+                      <div class="personalization-copy">
+                        <strong>{{ 'appForm.personalization.missingSkills' | translate }}</strong>
+                        <p>{{ 'appForm.personalization.missingSkillsHelp' | translate }}</p>
+                      </div>
+                      <div class="skill-chip-list">
+                        @for (skill of personalizationMissingSkills(); track skill) {
+                          <span class="skill-chip skill-chip--ghost">{{ skill }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (personalizationMessage()) {
+                <p class="form-success">{{ personalizationMessage() }}</p>
+              }
+
+              <div class="form-actions">
+                <button
+                  class="primary-button"
+                  type="button"
+                  [disabled]="savingPersonalization()"
+                  (click)="savePersonalization()"
+                >
+                  {{ (savingPersonalization() ? 'appDetail.personalization.saving' : 'appDetail.personalization.save') | translate }}
+                </button>
               </div>
             }
           </app-section>
@@ -548,17 +838,6 @@
                     <input type="text" formControlName="roleOrTitle" placeholder="Ex. Talent Partner" />
                   </label>
                   <label class="form-field">
-                    <span>{{ 'appDetail.contacts.form.email' | translate }}</span>
-                    <input type="email" formControlName="email" placeholder="contact@company.com" />
-                    @if (contactForm.controls.email.touched && contactForm.controls.email.invalid) {
-                      <small class="field-error">{{ 'appDetail.contacts.form.emailError' | translate }}</small>
-                    }
-                  </label>
-                  <label class="form-field">
-                    <span>{{ 'appDetail.contacts.form.city' | translate }}</span>
-                    <input type="text" formControlName="city" [placeholder]="'appDetail.contacts.form.cityPlaceholder' | translate" />
-                  </label>
-                  <label class="form-field">
                     <span>{{ 'appDetail.contacts.form.contactType' | translate }} <span class="required-indicator">*</span></span>
                     <select formControlName="contactType">
                       @for (type of contactTypeOptions; track type.value) {
@@ -566,19 +845,51 @@
                       }
                     </select>
                   </label>
-                  <label class="form-field contact-form-wide">
-                    <span>{{ 'appDetail.contacts.form.linkedin' | translate }}</span>
-                    <input type="url" formControlName="linkedinUrl" placeholder="https://linkedin.com/in/..." />
-                  </label>
-                  <label class="form-field contact-form-wide">
-                    <span>{{ 'appDetail.contacts.form.note' | translate }}</span>
-                    <textarea
-                      formControlName="notes"
-                      rows="3"
-                      [placeholder]="'appDetail.contacts.form.notePlaceholder' | translate"
-                    ></textarea>
+                  <label class="form-field">
+                    <span>{{ 'appDetail.contacts.form.channel' | translate }} <span class="required-indicator">*</span></span>
+                    <select formControlName="channel">
+                      @for (option of contactChannelOptions; track option.value) {
+                        <option [value]="option.value">{{ ('contactChannel.' + option.value) | translate }}</option>
+                      }
+                    </select>
                   </label>
                 </div>
+
+                <details class="advanced-panel">
+                  <summary>{{ 'appDetail.contacts.form.moreDetails' | translate }}</summary>
+                  <div class="advanced-panel-body">
+                    <div class="contact-form-grid">
+                      <label class="form-field">
+                        <span>{{ 'appDetail.contacts.form.linkedin' | translate }}</span>
+                        <input type="url" formControlName="linkedinUrl" placeholder="https://linkedin.com/in/..." />
+                      </label>
+                      <label class="form-field">
+                        <span>{{ 'appDetail.contacts.form.email' | translate }}</span>
+                        <input type="email" formControlName="email" placeholder="contact@company.com" />
+                        @if (contactForm.controls.email.touched && contactForm.controls.email.invalid) {
+                          <small class="field-error">{{ 'appDetail.contacts.form.emailError' | translate }}</small>
+                        }
+                      </label>
+                      <label class="form-field">
+                        <span>{{ 'appDetail.contacts.form.phone' | translate }}</span>
+                        <input type="tel" formControlName="phone" [placeholder]="'appDetail.contacts.form.phonePlaceholder' | translate" />
+                      </label>
+                      <label class="form-field">
+                        <span>{{ 'appDetail.contacts.form.city' | translate }}</span>
+                        <input type="text" formControlName="city" [placeholder]="'appDetail.contacts.form.cityPlaceholder' | translate" />
+                      </label>
+                    </div>
+                    <label class="form-field">
+                      <span>{{ 'appDetail.contacts.form.note' | translate }}</span>
+                      <textarea
+                        formControlName="notes"
+                        rows="3"
+                        [placeholder]="'appDetail.contacts.form.notePlaceholder' | translate"
+                      ></textarea>
+                    </label>
+                  </div>
+                </details>
+
                 <label class="checkbox-field">
                   <input type="checkbox" formControlName="primaryContact" />
                   <span>{{ 'appDetail.contacts.form.primaryContact' | translate }}</span>
@@ -616,14 +927,11 @@
                     </div>
                     <div class="contact-badges">
                       <app-badge tone="neutral">{{ contactTypeLabel(contact.contactType) }}</app-badge>
+                      <app-badge [tone]="contact.channel === 'LINKEDIN' || contact.channel === 'EMAIL' ? 'info' : 'neutral'">
+                        {{ contactChannelLabel(contact.channel) }}
+                      </app-badge>
                       @if (contact.city) {
                         <app-badge tone="info">{{ contact.city }}</app-badge>
-                      }
-                      @if (contact.email) {
-                        <app-badge tone="info">{{ 'appDetail.contacts.email' | translate }}</app-badge>
-                      }
-                      @if (contact.linkedinUrl) {
-                        <app-badge tone="info">{{ 'appDetail.contacts.linkedin' | translate }}</app-badge>
                       }
                     </div>
                     <dl class="contact-methods">
@@ -649,6 +957,12 @@
                           } @else {
                             <span class="is-empty">{{ 'appDetail.contacts.notFilled' | translate }}</span>
                           }
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{{ 'appDetail.contacts.phone' | translate }}</dt>
+                        <dd [class.is-empty]="!contact.phone">
+                          {{ contact.phone || ('appDetail.contacts.notFilled' | translate) }}
                         </dd>
                       </div>
                     </dl>

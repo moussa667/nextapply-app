@@ -2,15 +2,18 @@ package com.nextapply.applications.service.action;
 
 import com.nextapply.applications.dto.ApplicationActionResponse;
 import com.nextapply.applications.dto.CompleteActionRequest;
+import com.nextapply.applications.dto.RescheduleActionRequest;
 import com.nextapply.applications.entity.Application;
 import com.nextapply.applications.entity.ApplicationAction;
 import com.nextapply.applications.entity.MessageTemplate;
 import com.nextapply.applications.enums.MessageTemplateVariantStyle;
+import com.nextapply.applications.enums.ApplicationActionTimingStatus;
 import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.repository.MessageTemplateRepository;
 import com.nextapply.applications.service.reminder.ActionReminderService;
+import com.nextapply.applications.service.recommendation.WorkingDayService;
 import com.nextapply.applications.service.template.MessageTemplateTextSupport;
 import com.nextapply.shared.text.SkillTextSupport;
 import com.nextapply.users.entity.User;
@@ -30,9 +33,9 @@ public class ActionLifecycleService {
 
     private final ApplicationActionRepository actionRepository;
     private final MessageTemplateRepository messageTemplateRepository;
-    private final FollowUpContinuationService followUpContinuationService;
-    private final ActionSyncService actionSyncService;
+    private final ApplicationActionPlanningService planningService;
     private final ActionReminderService actionReminderService;
+    private final WorkingDayService workingDayService;
 
     @Transactional
     public ApplicationActionResponse markDone(User currentUser, UUID actionId, CompleteActionRequest request) {
@@ -58,12 +61,9 @@ public class ActionLifecycleService {
         actionReminderService.cancelActiveReminders(action, "Action completed.");
 
         Application application = action.getApplication();
-        if (action.getActionType() == ApplicationActionType.FOLLOW_UP_1) {
-            followUpContinuationService.ensureFollowUp2(application);
-        }
-        actionSyncService.syncApplication(application);
+        planningService.reconcile(application);
 
-        return ApplicationActionResponse.from(action, LocalDate.now());
+        return ApplicationActionResponse.from(reloadAction(action.getId()), LocalDate.now());
     }
 
     @Transactional
@@ -87,8 +87,8 @@ public class ActionLifecycleService {
         actionRepository.saveAndFlush(action);
         actionReminderService.cancelActiveReminders(action, "Action skipped.");
 
-        actionSyncService.syncApplication(action.getApplication());
-        return ApplicationActionResponse.from(action, LocalDate.now());
+        planningService.reconcile(action.getApplication());
+        return ApplicationActionResponse.from(reloadAction(action.getId()), LocalDate.now());
     }
 
     @Transactional
@@ -112,8 +112,38 @@ public class ActionLifecycleService {
         actionRepository.saveAndFlush(action);
         actionReminderService.cancelActiveReminders(action, "Action canceled.");
 
-        actionSyncService.syncApplication(action.getApplication());
-        return ApplicationActionResponse.from(action, LocalDate.now());
+        planningService.reconcile(action.getApplication());
+        return ApplicationActionResponse.from(reloadAction(action.getId()), LocalDate.now());
+    }
+
+    @Transactional
+    public ApplicationActionResponse reschedule(User currentUser, UUID actionId, RescheduleActionRequest request) {
+        ApplicationAction action = findOwnedAction(actionId, currentUser);
+        ensurePending(action);
+
+        LocalDate targetDate = workingDayService.nextWorkingDayOnOrAfter(request.targetDate());
+        if (action.getOriginalTargetDate() == null) {
+            action.setOriginalTargetDate(action.getTargetDate() == null ? action.getRecommendedFor() : action.getTargetDate());
+        }
+
+        action.setManuallyRescheduled(true);
+        action.setRescheduledAt(Instant.now());
+        action.setRecommendedFrom(targetDate);
+        action.setTargetDate(targetDate);
+        action.setRecommendedUntil(workingDayService.addWorkingDays(targetDate, 2));
+        action.setRecommendedFor(targetDate);
+        action.setBlockedReason(null);
+        action.setReasoningSummary(appendLifecycleNote(
+                action.getReasoningSummary(),
+                "Manual reschedule",
+                "Target moved to " + targetDate
+        ));
+
+        actionRepository.saveAndFlush(action);
+        actionReminderService.syncRemindersForAction(action);
+        planningService.reconcile(action.getApplication());
+
+        return ApplicationActionResponse.from(reloadAction(action.getId()), LocalDate.now());
     }
 
     private ApplicationAction findOwnedAction(UUID actionId, User currentUser) {
@@ -124,6 +154,10 @@ public class ActionLifecycleService {
     private void ensurePending(ApplicationAction action) {
         if (action.getStatus() != ApplicationActionStatus.PENDING) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending actions can be updated");
+        }
+
+        if (action.resolveTimingStatus(LocalDate.now()) == ApplicationActionTimingStatus.BLOCKED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Blocked actions cannot be updated");
         }
     }
 
@@ -198,5 +232,10 @@ public class ActionLifecycleService {
 
         String trimmed = value.trim();
         return trimmed.isBlank() ? null : trimmed;
+    }
+
+    private ApplicationAction reloadAction(UUID actionId) {
+        return actionRepository.findById(actionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Action not found"));
     }
 }

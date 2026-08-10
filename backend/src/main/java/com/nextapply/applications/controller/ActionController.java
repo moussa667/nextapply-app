@@ -5,6 +5,7 @@ import com.nextapply.applications.dto.ApplicationActionResponse;
 import com.nextapply.applications.dto.CancelActionRequest;
 import com.nextapply.applications.dto.CompleteActionRequest;
 import com.nextapply.applications.dto.OverdueActionsResponse;
+import com.nextapply.applications.dto.RescheduleActionRequest;
 import com.nextapply.applications.dto.SkipActionRequest;
 import com.nextapply.applications.dto.TodayActionsResponse;
 import com.nextapply.applications.service.action.ActionLifecycleService;
@@ -67,5 +68,14 @@ public class ActionController {
             @Valid @RequestBody(required = false) CancelActionRequest request
     ) {
         return actionLifecycleService.markCanceled(currentUser, actionId, request == null ? null : request.note());
+    }
+
+    @PatchMapping("/api/v1/actions/{actionId}/reschedule")
+    public ApplicationActionResponse reschedule(
+            @AuthenticationPrincipal User currentUser,
+            @PathVariable UUID actionId,
+            @Valid @RequestBody RescheduleActionRequest request
+    ) {
+        return actionLifecycleService.reschedule(currentUser, actionId, request);
     }
 }

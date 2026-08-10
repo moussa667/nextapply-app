@@ -6,8 +6,6 @@ import com.nextapply.applications.enums.ApplicationActionStatus;
 import com.nextapply.applications.enums.ApplicationActionType;
 import com.nextapply.applications.repository.ApplicationActionRepository;
 import com.nextapply.applications.service.reminder.ActionReminderService;
-import com.nextapply.applications.service.recommendation.ActionRecommendationCandidate;
-import com.nextapply.applications.service.recommendation.FollowUpPolicyService;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -19,21 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class FollowUpContinuationService {
 
     private final ApplicationActionRepository actionRepository;
-    private final FollowUpPolicyService followUpPolicyService;
+    private final ApplicationActionPlanningService planningService;
     private final FutureActionCancellationService futureActionCancellationService;
     private final ActionReminderService actionReminderService;
 
     @Transactional
     public Optional<ApplicationAction> ensureFollowUp2(Application application) {
-        if (followUpPolicyService.findBlockingReason(application).isPresent()) {
-            return Optional.empty();
-        }
-
-        Optional<ActionRecommendationCandidate> candidate = followUpPolicyService.findNextFormalFollowUp(application)
-                .filter(action -> action.actionType() == ApplicationActionType.FOLLOW_UP_2);
-        if (candidate.isEmpty()) {
-            return Optional.empty();
-        }
+        planningService.reconcile(application);
 
         List<ApplicationAction> pendingActions = actionRepository
                 .findAllByApplicationAndActionTypeAndStatusOrderByRecommendedForAscCreatedAtAsc(
@@ -42,19 +32,11 @@ public class FollowUpContinuationService {
                         ApplicationActionStatus.PENDING
                 );
 
-        ApplicationAction action = pendingActions.isEmpty() ? new ApplicationAction() : pendingActions.getFirst();
-        action.setApplication(application);
-        action.setActionType(ApplicationActionType.FOLLOW_UP_2);
-        action.setStatus(ApplicationActionStatus.PENDING);
-        action.setRecommendedFor(candidate.get().recommendedFor());
-        action.setChannel(candidate.get().channel());
-        action.setTargetContact(candidate.get().targetContact());
-        action.setReasoningSummary(candidate.get().reasoningSummary());
-        action.setCompletedAt(null);
-        action.setSkippedAt(null);
-        action.setCanceledAt(null);
-        action.setCanceledByRule(false);
+        if (pendingActions.isEmpty()) {
+            return Optional.empty();
+        }
 
+        ApplicationAction action = pendingActions.getFirst();
         ApplicationAction savedAction = actionRepository.saveAndFlush(action);
         actionReminderService.syncRemindersForAction(savedAction);
         pendingActions.stream()

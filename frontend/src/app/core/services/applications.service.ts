@@ -25,6 +25,7 @@ import {
   CreateApplicationRequest,
   DashboardSummary,
   OverdueActionsResponse,
+  RescheduleActionRequest,
   SaveApplicationContactRequest,
   SuggestedMessageTemplatesResponse,
   TodayActionsResponse,
@@ -195,6 +196,16 @@ export class ApplicationsService {
     return this.http.patch<ApplicationAction>(
       `${API_CONFIG.baseUrl}/actions/${actionId}/canceled`,
       toActionStateRequest(note),
+    );
+  }
+
+  rescheduleAction(
+    actionId: string,
+    request: RescheduleActionRequest,
+  ): Observable<ApplicationAction> {
+    return this.http.patch<ApplicationAction>(
+      `${API_CONFIG.baseUrl}/actions/${actionId}/reschedule`,
+      request,
     );
   }
 }

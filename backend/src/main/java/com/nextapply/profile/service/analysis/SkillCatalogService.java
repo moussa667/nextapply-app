@@ -80,7 +80,12 @@ public class SkillCatalogService {
             return null;
         }
 
-        return aliasToCanonical.getOrDefault(toSearchKey(normalized), normalized);
+        String searchKey = toSearchKey(normalized);
+        if (searchKey == null) {
+            return normalized;
+        }
+
+        return aliasToCanonical.getOrDefault(searchKey, normalized);
     }
 
     public java.util.Optional<CatalogSkillMatch> resolveCatalogMatch(String rawSkill) {
@@ -89,7 +94,12 @@ public class SkillCatalogService {
             return java.util.Optional.empty();
         }
 
-        String canonicalName = aliasToCanonical.get(toSearchKey(normalized));
+        String searchKey = toSearchKey(normalized);
+        if (searchKey == null) {
+            return java.util.Optional.empty();
+        }
+
+        String canonicalName = aliasToCanonical.get(searchKey);
         if (canonicalName == null) {
             return java.util.Optional.empty();
         }

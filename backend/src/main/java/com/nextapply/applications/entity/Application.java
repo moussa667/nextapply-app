@@ -1,6 +1,7 @@
 package com.nextapply.applications.entity;
 
 import com.nextapply.applications.enums.ApplicationChannel;
+import com.nextapply.applications.enums.ApplicationProcessSpeed;
 import com.nextapply.applications.enums.ApplicationStatus;
 import com.nextapply.profile.entity.CandidateCv;
 import com.nextapply.shared.persistence.StringListJsonConverter;
@@ -80,6 +81,43 @@ public class Application {
 
     @Column(name = "job_description", columnDefinition = "TEXT")
     private String jobDescription;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "process_speed", length = 20)
+    private ApplicationProcessSpeed processSpeed;
+
+    @Column(name = "application_closing_date")
+    private LocalDate applicationClosingDate;
+
+    @Column(name = "employer_expected_response_date")
+    private LocalDate employerExpectedResponseDate;
+
+    @Column(name = "response_received_at")
+    private Instant responseReceivedAt;
+
+    @Column(name = "next_expected_contact_date")
+    private LocalDate nextExpectedContactDate;
+
+    @Column(name = "employer_response_delay_days")
+    private Integer employerResponseDelayDays;
+
+    @Column(name = "do_not_contact_before")
+    private LocalDate doNotContactBefore;
+
+    @Column(name = "employer_says_no_follow_up", nullable = false)
+    private boolean employerSaysNoFollowUp;
+
+    @Column(name = "rolling_recruitment", nullable = false)
+    private boolean rollingRecruitment;
+
+    @Column(name = "urgent_recruitment", nullable = false)
+    private boolean urgentRecruitment;
+
+    @Column(name = "explicit_contact_invitation", nullable = false)
+    private boolean explicitContactInvitation;
+
+    @Column(name = "explicit_instruction_notes", columnDefinition = "TEXT")
+    private String explicitInstructionNotes;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "selected_cv_id")
